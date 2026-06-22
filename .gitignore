@@ -1,0 +1,20 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/
+
+# Claude Code / local tooling
+.claude/
+launch.json
+
+# Logs / temp
+*.log
+node_modules/
+.cache/
+dist/
+
+# Local data backups exported from the app
+snackiq-backup-*.json

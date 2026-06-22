@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0A0A1A" />
+<title>SnackIQ – Intelligente Snack-Beratung</title>
+<style>
+/* ============================================================
+   SnackIQ – Liquid Glass Design System (iOS 26 inspired)
+   ============================================================ */
+:root{
+  /* iOS-inspired professional dark palette */
+  --bg:#08080C;
+  --bg2:#101016;
+  --purple:#3A2E6B;
+  --teal:#1B3A52;
+  /* Brand accent (themeable via JS) — default iOS systemBlue → systemIndigo */
+  --accent:#0A84FF;
+  --accent2:#5E5CE6;
+  --accent-rgb:10 132 255;
+  --accent-grad:linear-gradient(135deg,var(--accent),var(--accent2));
+  /* Semantic health colors (iOS system) */
+  --green:#30D158;
+  --orange:#FF9F0A;
+  --red:#FF453A;
+  --yellow:#FFD60A;
+  --glass:rgba(255,255,255,0.05);
+  --glass-strong:rgba(255,255,255,0.085);
+  --glass-border:rgba(255,255,255,0.09);
+  --glass-border-strong:rgba(255,255,255,0.16);
+  --txt:#F2F2F7;
+  --txt-dim:rgba(235,235,245,0.6);
+  --txt-faint:rgba(235,235,245,0.3);
+  --radius:20px;
+  --radius-sm:14px;
+  --spring:cubic-bezier(0.32,0.72,0,1);
+  --ease:cubic-bezier(0.4,0,0.2,1);
+  --shadow:0 10px 40px rgba(0,0,0,0.5);
+  --maxw:430px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+  overflow:hidden;
+  display:flex;
+  justify-content:center;
+  align-items:stretch;
+  letter-spacing:-0.01em;
+}
+/* App shell – phone frame on desktop */
+#app{
+  position:relative;
+  width:100%;
+  max-width:var(--maxw);
+  height:100dvh;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse 90% 45% at 20% -5%, rgba(var(--accent-rgb)/0.18), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 95% 10%, rgba(94,92,230,0.14), transparent 60%),
+    radial-gradient(ellipse 100% 50% at 50% 108%, rgba(var(--accent-rgb)/0.10), transparent 55%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+  box-shadow:0 0 0 1px rgba(255,255,255,0.04);
+}
+@media(min-width:480px){
+  body{background:#000;}
+  #app{
+    height:min(920px,96dvh);
+    margin:auto;
+    border-radius:46px;
+    border:1px solid rgba(255,255,255,0.06);
+    box-shadow:0 40px 120px rgba(0,0,0,0.75), 0 0 0 11px #111114, 0 0 0 12px #2a2a30;
+  }
+}
+
+/* Subtle ambient glow (refined, not playful) */
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:0.4;pointer-events:none;z-index:0;}
+.blob.b1{width:340px;height:340px;background:var(--accent);top:-120px;left:-120px;animation:float1 26s ease-in-out infinite;}
+.blob.b2{width:300px;height:300px;background:var(--accent2);bottom:40px;right:-120px;animation:float2 30s ease-in-out infinite;}
+@keyframes float1{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(30px,40px) scale(1.08);}}
+@keyframes float2{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(-30px,-30px) scale(1.06);}}
+
+/* Scroll area */
+.screen{
+  position:absolute;inset:0;z-index:1;
+  display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(24px);
+  transition:opacity .3s var(--ease), transform .3s var(--ease), visibility .3s;
+}
+.screen.active{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);}
+.screen.back{transform:translateX(-24px);}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 18px;}
+.scroll::-webkit-scrollbar{width:0;}
+.has-tabbar .scroll{padding-bottom:104px;}
+
+/* Header */
+.appbar{
+  display:flex;align-items:center;gap:12px;
+  padding:max(16px,env(safe-area-inset-top)) 18px 12px;
+  position:relative;z-index:2;
+}
+.appbar h1{font-size:26px;font-weight:800;letter-spacing:-0.03em;}
+.appbar .sub{font-size:13px;color:var(--txt-dim);font-weight:500;}
+.logo-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);margin-left:2px;}
+
+/* Glass primitives */
+.glass{
+  background:var(--glass);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.card{ @extend .glass; }
+.glass-card{
+  background:var(--glass);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:18px;
+  margin-bottom:14px;
+  animation:cardIn .5s var(--spring) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+
+/* Buttons */
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:15px 24px;border-radius:100px;font-size:16px;font-weight:700;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#04121a;
+  box-shadow:0 6px 24px rgb(var(--accent-rgb) /0.32);
+  transition:transform .18s var(--spring), box-shadow .25s, filter .2s;
+  width:100%;
+}
+.btn:hover{filter:brightness(1.08);box-shadow:0 8px 30px rgb(var(--accent-rgb) /0.45);}
+.btn:active{transform:scale(0.97);}
+.btn.ghost{
+  background:var(--glass-strong);color:var(--txt);
+  border:1px solid var(--glass-border);box-shadow:none;backdrop-filter:blur(20px);
+}
+.btn.ghost:hover{background:rgba(255,255,255,0.16);filter:none;}
+.btn.sm{padding:11px 18px;font-size:14px;width:auto;}
+.btn.danger{background:linear-gradient(135deg,var(--red),#ff5e7e);color:#fff;box-shadow:0 6px 24px rgba(255,45,85,0.3);}
+
+/* Inputs */
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--txt-dim);margin:0 0 7px 4px;}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{
+  width:100%;padding:15px 16px;font-size:16px;font-family:inherit;color:var(--txt);
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--glass-border);
+  border-radius:var(--radius-sm);
+  outline:none;transition:border .2s, background .2s, box-shadow .2s;
+}
+input::placeholder,textarea::placeholder{color:var(--txt-faint);}
+input:focus,select:focus,textarea:focus{
+  border-color:rgb(var(--accent-rgb) /0.6);
+  background:rgba(255,255,255,0.09);
+  box-shadow:0 0 0 4px rgb(var(--accent-rgb) /0.12);
+}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M6 8 0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;}
+.checkbox-row{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--txt-dim);margin:4px 0;}
+.checkbox-row input{width:20px;height:20px;accent-color:var(--accent);}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:10px;}
+.chip{
+  padding:12px 16px;border-radius:100px;font-size:15px;font-weight:600;
+  background:var(--glass);border:1px solid var(--glass-border);
+  backdrop-filter:blur(18px);
+  transition:transform .25s var(--spring), background .2s, border .2s, box-shadow .25s, color .2s;
+  user-select:none;color:var(--txt-dim);
+}
+.chip:active{transform:scale(0.95);}
+.chip.on{
+  background:rgb(var(--accent-rgb) /0.16);
+  border-color:rgb(var(--accent-rgb) /0.55);
+  box-shadow:0 0 0 1px rgb(var(--accent-rgb) /0.4), 0 4px 16px rgb(var(--accent-rgb) /0.18);
+  color:#fff;
+  animation:chipPop .3s var(--spring);
+}
+@keyframes chipPop{0%{transform:scale(0.96);}55%{transform:scale(1.04);}100%{transform:scale(1);}}
+
+/* Progress bar */
+.progress-wrap{padding:4px 18px 14px;}
+.progress-track{height:7px;border-radius:10px;background:rgba(255,255,255,0.08);overflow:hidden;}
+.progress-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s var(--spring);box-shadow:0 0 12px rgb(var(--accent-rgb) /0.5);}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--txt-dim);margin-top:8px;font-weight:600;}
+
+/* Step heading */
+.step-h{font-size:23px;font-weight:800;margin:6px 0 4px;letter-spacing:-0.02em;}
+.step-sub{font-size:14px;color:var(--txt-dim);margin-bottom:20px;}
+
+/* Category grid */
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;}
+.cat-card{
+  aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  background:var(--glass);border:1px solid var(--glass-border);border-radius:20px;backdrop-filter:blur(18px);
+  font-size:12px;font-weight:600;text-align:center;line-height:1.2;padding:6px;
+  transition:transform .35s var(--spring), background .25s, border .25s, box-shadow .3s;
+}
+.cat-card .emo{font-size:30px;}
+.cat-card:active{transform:scale(0.93);}
+.cat-card.on{background:linear-gradient(135deg,rgb(var(--accent-rgb) /0.25),rgb(94 92 230 /0.15));border-color:rgb(var(--accent-rgb) /0.6);box-shadow:0 0 22px rgb(var(--accent-rgb) /0.28);}
+
+/* Big option buttons (kcal/protein) */
+.opt-stack{display:flex;flex-direction:column;gap:12px;}
+.opt-btn{
+  display:flex;align-items:center;gap:14px;padding:18px;border-radius:20px;text-align:left;
+  background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px);
+  transition:transform .3s var(--spring), background .25s, border .25s, box-shadow .3s;
+}
+.opt-btn .emo{font-size:28px;}
+.opt-btn .ttl{font-size:16px;font-weight:700;}
+.opt-btn .desc{font-size:13px;color:var(--txt-dim);}
+.opt-btn:active{transform:scale(0.97);}
+.opt-btn.on{background:linear-gradient(135deg,rgb(var(--accent-rgb) /0.22),rgb(94 92 230 /0.14));border-color:rgb(var(--accent-rgb) /0.6);box-shadow:0 0 22px rgb(var(--accent-rgb) /0.25);}
+
+/* Toggle row */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;font-size:14px;font-weight:600;color:var(--txt-dim);}
+.switch{position:relative;width:50px;height:30px;border-radius:30px;background:rgba(255,255,255,0.12);transition:background .25s;flex-shrink:0;}
+.switch.on{background:var(--accent);box-shadow:0 0 14px rgb(var(--accent-rgb) /0.4);}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s var(--spring);box-shadow:0 2px 6px rgba(0,0,0,0.3);}
+.switch.on::after{transform:translateX(20px);}
+
+/* Slider */
+.slider-box{margin-top:8px;}
+.slider-val{font-size:32px;font-weight:800;text-align:center;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:10px;border-radius:10px;background:linear-gradient(90deg,var(--green),var(--teal));outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 0 16px rgb(var(--accent-rgb) /0.7),0 2px 6px rgba(0,0,0,0.4);cursor:pointer;border:3px solid var(--green);}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--green);box-shadow:0 0 16px rgb(var(--accent-rgb) /0.7);cursor:pointer;}
+
+/* Spinner */
+.spinner-ctl{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px;}
+.spinner-ctl button{width:48px;height:48px;border-radius:50%;font-size:24px;font-weight:700;background:var(--glass-strong);border:1px solid var(--glass-border);transition:transform .15s var(--spring);}
+.spinner-ctl button:active{transform:scale(0.88);}
+.spinner-val{font-size:34px;font-weight:800;min-width:90px;text-align:center;}
+
+/* Wizard nav */
+.wizard-nav{display:flex;gap:12px;padding:14px 18px;margin-bottom:calc(84px + max(14px,env(safe-area-inset-bottom)));background:linear-gradient(180deg,transparent,var(--bg) 60%);position:relative;z-index:5;}
+
+/* Loading analyze */
+.analyze{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:26px;}
+.pulse-dots{display:flex;gap:14px;}
+.pulse-dots span{width:18px;height:18px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent);animation:pulse 1.2s ease-in-out infinite;}
+.pulse-dots span:nth-child(2){animation-delay:.2s;background:var(--accent2);box-shadow:0 0 18px var(--accent2);}
+.pulse-dots span:nth-child(3){animation-delay:.4s;background:var(--purple);background:#a78bfa;box-shadow:0 0 18px #a78bfa;}
+@keyframes pulse{0%,100%{transform:scale(0.6);opacity:0.4;}50%{transform:scale(1.2);opacity:1;}}
+.analyze .txt{font-size:16px;font-weight:600;color:var(--txt-dim);}
+
+/* Product card */
+.prod{padding:16px;margin-bottom:14px;}
+.prod-top{display:flex;gap:14px;align-items:flex-start;}
+.prod-emo{font-size:42px;width:58px;height:58px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.06);border-radius:18px;flex-shrink:0;border:1px solid var(--glass-border);}
+.prod-info{flex:1;min-width:0;}
+.prod-name{font-size:16.5px;font-weight:700;line-height:1.22;letter-spacing:-0.01em;}
+.prod-brand{font-size:12px;color:var(--txt-faint);font-weight:400;margin-top:3px;display:flex;align-items:center;gap:5px;}
+.prod-brand .pb-tag{font-size:9px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--txt-dim);background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);padding:2px 6px;border-radius:6px;}
+.prod-actions{display:flex;flex-direction:column;gap:8px;align-items:center;}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--glass-strong);border:1px solid var(--glass-border);transition:transform .2s var(--spring),background .2s;}
+.icon-btn:active{transform:scale(0.85);}
+.icon-btn.add{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121a;font-weight:800;}
+.icon-btn.bounce{animation:bounce .5s var(--spring);}
+@keyframes bounce{0%{transform:scale(1);}40%{transform:scale(1.35);}100%{transform:scale(1);}}
+.heart.on{color:var(--red);background:rgba(255,45,85,0.18);border-color:rgba(255,45,85,0.4);}
+
+.match-bar{height:5px;border-radius:6px;background:rgba(255,255,255,0.08);margin:12px 0 10px;overflow:hidden;}
+.match-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.match-label{font-size:11px;color:var(--txt-dim);font-weight:600;margin-bottom:8px;}
+
+.markets{display:flex;gap:5px;margin:8px 0;flex-wrap:wrap;}
+.mk{width:24px;height:24px;border-radius:7px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
+/* Supermarket filter bar (results) */
+.market-filter{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;margin:0 -2px;scroll-snap-type:x proximity;}
+.market-filter::-webkit-scrollbar{height:0;}
+.mf{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:9px 13px;border-radius:100px;font-size:13px;font-weight:700;color:var(--txt-dim);background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px);transition:background .2s,border .2s,color .2s,transform .15s var(--spring);flex-shrink:0;scroll-snap-align:start;}
+.mf:active{transform:scale(0.95);}
+.mf.on{background:rgb(var(--accent-rgb) /0.16);border-color:rgb(var(--accent-rgb) /0.55);color:#fff;box-shadow:0 0 0 1px rgb(var(--accent-rgb) /0.4);}
+.mf-n{font-size:11px;font-weight:800;opacity:0.65;background:rgba(255,255,255,0.1);padding:1px 6px;border-radius:100px;}
+.mk-billa{background:#e30613;}.mk-spar{background:#009640;}.mk-rewe{background:#cc0000;}
+.mk-penny{background:#d9001b;}.mk-hofer{background:#003d8f;}.mk-lidl{background:#0050aa;}
+.mk-interspar{background:#005ca9;}.mk-merkur{background:#c8102e;}.mk-aldi{background:#00457c;}
+.mk-mpreis{background:#e2001a;}.mk-dm{background:#005ca9;}
+
+.nutri{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;padding:0 9px;border-radius:8px;font-size:14px;font-weight:800;color:#04121a;}
+.nutri-A{background:#0a7d2e;color:#fff;}.nutri-Aplus{background:#0a7d2e;color:#fff;}
+.nutri-B{background:#7bc043;}.nutri-C{background:#ffd60a;}
+.nutri-D{background:#FF9F0A;color:#1a1200;}.nutri-E{background:#FF453A;color:#fff;}
+
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+.pill{font-size:11px;font-weight:600;padding:5px 10px;border-radius:100px;background:rgba(255,255,255,0.07);border:1px solid var(--glass-border);color:var(--txt-dim);}
+.pill b{color:var(--txt);font-weight:700;}
+.price{font-size:13px;font-weight:700;color:var(--green);}
+
+.ingr-toggle{font-size:12px;color:var(--txt-dim);font-weight:600;margin-top:8px;display:flex;align-items:center;gap:6px;cursor:pointer;}
+.ingr-toggle .arr{transition:transform .3s var(--ease);}
+.ingr-toggle.open .arr{transform:rotate(180deg);}
+.ingr-body{max-height:0;overflow:hidden;transition:max-height .4s var(--ease),margin .3s,opacity .3s;opacity:0;}
+.ingr-body.open{max-height:300px;opacity:1;margin-top:8px;}
+.ingr-body p{font-size:12px;color:var(--txt-dim);line-height:1.5;}
+.tag-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+.tag{font-size:10px;font-weight:700;padding:4px 9px;border-radius:100px;background:rgb(var(--accent-rgb) /0.14);color:var(--accent);border:1px solid rgb(var(--accent-rgb) /0.3);}
+
+/* Tab bar */
+.tabbar{
+  position:absolute;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));z-index:20;
+  height:70px;border-radius:30px;
+  background:rgba(20,20,38,0.72);
+  backdrop-filter:blur(30px) saturate(1.4);-webkit-backdrop-filter:blur(30px) saturate(1.4);
+  border:1px solid var(--glass-border);
+  box-shadow:0 10px 40px rgba(0,0,0,0.5);
+  display:flex;align-items:center;justify-content:space-around;
+}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--txt-faint);z-index:2;flex:1;padding:8px 0;transition:color .25s;}
+.tab .ic{font-size:21px;transition:transform .3s var(--spring);}
+.tab.on{color:var(--accent);}
+.tab.on .ic{transform:translateY(-2px) scale(1.1);}
+.tab-indicator{
+  position:absolute;top:9px;left:0;height:52px;width:62px;border-radius:22px;z-index:1;
+  background:linear-gradient(135deg,rgb(var(--accent-rgb) /0.22),rgb(94 92 230 /0.12));
+  border:1px solid rgb(var(--accent-rgb) /0.35);
+  box-shadow:0 0 18px rgb(var(--accent-rgb) /0.2);
+  transition:transform .38s var(--spring);
+}
+
+/* Login */
+.login-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 24px;}
+.login-logo{text-align:center;margin-bottom:8px;}
+.login-logo .big{font-size:54px;}
+.login-logo h1{font-size:34px;font-weight:800;letter-spacing:-0.03em;margin-top:6px;}
+.login-logo p{color:var(--txt-dim);font-size:15px;margin-top:4px;}
+.avatar-pick{display:flex;gap:10px;justify-content:center;margin:6px 0 4px;flex-wrap:wrap;}
+.av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--glass);border:2px solid var(--glass-border);transition:transform .25s var(--spring),border .2s;}
+.av:active{transform:scale(0.9);}
+.av.on{border-color:var(--accent);box-shadow:0 0 16px rgb(var(--accent-rgb) /0.4);transform:scale(1.08);}
+.auth-switch{text-align:center;font-size:14px;color:var(--txt-dim);margin-top:18px;}
+.auth-switch span{color:var(--accent);font-weight:700;cursor:pointer;}
+.err{color:var(--red);font-size:13px;text-align:center;margin-top:10px;font-weight:600;min-height:18px;}
+
+/* Summary card / gauge */
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px;}
+.sum-cell{background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:16px;padding:12px;text-align:center;}
+.sum-cell .v{font-size:22px;font-weight:800;}
+.sum-cell .l{font-size:11px;color:var(--txt-dim);font-weight:600;margin-top:2px;}
+.gauge-wrap{text-align:center;padding:6px 0;}
+.gauge-score{font-size:40px;font-weight:800;margin-top:-10px;}
+.gauge-cap{font-size:13px;color:var(--txt-dim);font-weight:600;}
+
+/* Cart item */
+.cart-item{display:flex;align-items:center;gap:12px;padding:12px 14px;}
+.qty{display:flex;align-items:center;gap:10px;}
+.qty button{width:32px;height:32px;border-radius:50%;font-size:18px;font-weight:800;background:var(--glass-strong);border:1px solid var(--glass-border);transition:transform .15s var(--spring);}
+.qty button:active{transform:scale(0.85);}
+.qty .n{font-size:16px;font-weight:700;min-width:22px;text-align:center;}
+
+/* Stats */
+.stat-big{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.ring-wrap{display:flex;align-items:center;gap:14px;}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:14px;padding:0 4px;}
+.bar-chart .bar{flex:1;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--green),var(--teal));min-height:6px;transition:height .6s var(--spring);position:relative;}
+.bar-chart .bar span{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:10px;color:var(--txt-faint);}
+/* ===== Spotify-Wrapped-style stats ===== */
+.wrapped{display:flex;flex-direction:column;gap:14px;padding-top:6px;}
+.wrap-card{border-radius:26px;padding:24px 22px;position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,0.45);animation:wrapIn .55s var(--spring) both;}
+.wrap-card .wl{font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;opacity:0.85;}
+.wrap-card .wbig{font-size:54px;font-weight:900;line-height:0.95;letter-spacing:-0.03em;}
+.wrap-card .wsub{font-size:14px;font-weight:600;opacity:0.92;margin-top:6px;}
+.wrap-hero{background:var(--accent-grad);min-height:180px;}
+.wrap-shine{position:absolute;top:-30px;right:-10px;font-size:120px;opacity:0.18;transform:rotate(12deg);}
+.wrap-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.wrap-split .wrap-card{min-height:130px;padding:20px 18px;}
+.wrap-rank{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;padding:7px 0;border-top:1px solid rgba(255,255,255,0.18);opacity:0.95;}
+.wrap-rank .wr-n{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.wrap-rank span:nth-child(2){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wrap-rank .wr-q{font-weight:800;}
+@keyframes wrapIn{from{opacity:0;transform:scale(0.93) translateY(24px);}to{opacity:1;transform:none;}}
+
+/* Chat */
+.chat-scroll{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px;}
+.chat-scroll::-webkit-scrollbar{width:0;}
+.bub{max-width:82%;padding:13px 16px;border-radius:20px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;animation:cardIn .35s var(--spring) both;}
+.bub.ai{align-self:flex-start;background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);border-bottom-left-radius:6px;backdrop-filter:blur(18px);}
+.bub.me{align-self:flex-end;background:linear-gradient(135deg,rgba(124,108,255,0.4),rgba(99,80,220,0.28));border:1px solid rgba(124,108,255,0.4);border-bottom-right-radius:6px;}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:14px 18px;background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);border-radius:20px;border-bottom-left-radius:6px;}
+.typing span{width:8px;height:8px;border-radius:50%;background:var(--txt-dim);animation:pulse 1s ease-in-out infinite;}
+.typing span:nth-child(2){animation-delay:.15s;}.typing span:nth-child(3){animation-delay:.3s;}
+.chat-input{display:flex;gap:8px;padding:10px 14px max(14px,env(safe-area-inset-bottom));align-items:flex-end;}
+.chat-input textarea{flex:1;resize:none;max-height:100px;border-radius:22px;padding:12px 16px;}
+.chat-input button{width:48px;height:48px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121a;font-size:20px;display:flex;align-items:center;justify-content:center;transition:transform .15s var(--spring);}
+.chat-input button:active{transform:scale(0.88);}
+.suggest{display:flex;gap:8px;overflow-x:auto;padding:0 14px 8px;}
+.suggest::-webkit-scrollbar{height:0;}
+.suggest .s{white-space:nowrap;font-size:12px;font-weight:600;padding:8px 14px;border-radius:100px;background:var(--glass);border:1px solid var(--glass-border);color:var(--txt-dim);}
+
+/* Misc */
+.empty{text-align:center;padding:60px 24px;color:var(--txt-dim);}
+.empty .e{font-size:54px;margin-bottom:14px;}
+.sec-title{font-size:18px;font-weight:800;margin:18px 4px 12px;letter-spacing:-0.02em;}
+.row-between{display:flex;align-items:center;justify-content:space-between;}
+.hidden{display:none!important;}
+.toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(20,20,38,0.92);backdrop-filter:blur(20px);border:1px solid var(--glass-border);padding:12px 20px;border-radius:100px;font-size:14px;font-weight:600;z-index:50;opacity:0;transition:all .3s var(--spring);pointer-events:none;box-shadow:var(--shadow);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.fav-grid .prod{margin-bottom:10px;}
+.seg{display:flex;background:rgba(255,255,255,0.06);border-radius:14px;padding:4px;gap:4px;margin-bottom:14px;}
+.seg button{flex:1;padding:9px;border-radius:11px;font-size:12px;font-weight:700;color:var(--txt-dim);transition:all .2s;}
+.seg button.on{background:var(--glass-strong);color:var(--txt);box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+.home-hero{padding:22px;text-align:center;margin-bottom:14px;}
+.home-hero .big-emo{font-size:46px;}
+.home-hero h2{font-size:22px;font-weight:800;margin:8px 0 4px;}
+.home-hero p{color:var(--txt-dim);font-size:14px;}
+.quick-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.quick{padding:18px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;}
+.quick .qe{font-size:28px;}
+.quick .qt{font-size:15px;font-weight:700;}
+.quick .qd{font-size:12px;color:var(--txt-dim);}
+.profile-head{text-align:center;padding:24px;}
+.profile-head .pav{font-size:60px;}
+.profile-head h2{font-size:24px;font-weight:800;margin-top:8px;}
+.profile-head p{color:var(--txt-dim);font-size:14px;}
+.list-row{display:flex;align-items:center;justify-content:space-between;padding:15px 4px;border-bottom:1px solid rgba(255,255,255,0.06);font-size:15px;}
+.list-row:last-child{border-bottom:none;}
+.list-row .rl{display:flex;align-items:center;gap:12px;}
+.list-row .ri{font-size:20px;}
+.kbd-hint{font-size:11px;color:var(--txt-faint);text-align:center;padding:8px;}
+/* Profile additions */
+.set-label{display:block;font-size:13px;font-weight:600;color:var(--txt-dim);margin:0 0 9px 2px;}
+.profile-stats-row{display:flex;gap:8px;margin-top:16px;}
+.profile-stats-row>div{flex:1;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;gap:2px;}
+.profile-stats-row b{font-size:17px;font-weight:800;}
+.profile-stats-row span{font-size:10px;color:var(--txt-dim);}
+.accent-row{display:flex;gap:12px;margin-bottom:6px;}
+.accent-dot{width:38px;height:38px;border-radius:50%;border:2px solid transparent;transition:transform .2s var(--spring),border .2s;position:relative;}
+.accent-dot:active{transform:scale(0.9);}
+.accent-dot.on{border-color:#fff;transform:scale(1.1);box-shadow:0 0 0 3px rgba(255,255,255,0.12);}
+/* Reduce motion */
+body.reduce-motion *{animation-duration:0.001s!important;transition-duration:0.05s!important;}
+body.reduce-motion .blob{display:none;}
+.accent-dot.locked{opacity:0.55;}
+.accent-dot .ad-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;}
+
+/* ===== Free / Plus ===== */
+.plan-pill{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:100px;vertical-align:middle;margin-left:6px;letter-spacing:0.02em;}
+.plan-pill.free{background:rgba(255,255,255,0.1);color:var(--txt-dim);}
+.plan-pill.plus{background:linear-gradient(135deg,#FFD60A,#FF9F0A);color:#1a1200;}
+.plus-card{background:linear-gradient(135deg,rgb(var(--accent-rgb) /0.16),rgba(94,92,230,0.12))!important;border-color:rgb(var(--accent-rgb) /0.3)!important;}
+.plus-card.active{background:linear-gradient(135deg,rgba(255,214,10,0.16),rgba(255,159,10,0.1))!important;border-color:rgba(255,214,10,0.35)!important;}
+.usage-bar{height:8px;border-radius:8px;background:rgba(255,255,255,0.1);overflow:hidden;margin:14px 0 7px;}
+.usage-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s var(--spring);}
+
+/* Locked stats zone */
+.locked-zone{position:relative;margin-top:8px;max-height:430px;overflow:hidden;border-radius:24px;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent);}
+.locked-blur{filter:blur(10px) saturate(0.8);opacity:0.4;pointer-events:none;user-select:none;transform:scale(0.99);}
+.lock-cta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:11px;padding:24px;}
+.lock-cta .lock-ic{font-size:40px;}
+.lock-cta .lock-t{font-size:20px;font-weight:800;}
+.lock-cta .lock-d{font-size:13.5px;color:var(--txt-dim);line-height:1.5;max-width:280px;}
+
+/* Paywall modal */
+.paywall-overlay{position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .25s var(--ease);}
+.paywall-overlay.show{opacity:1;}
+.paywall-card{width:100%;max-height:92%;overflow-y:auto;background:linear-gradient(180deg,rgba(30,30,46,0.96),rgba(16,16,24,0.98));border:1px solid var(--glass-border-strong);border-radius:30px 30px 0 0;padding:26px 22px max(24px,env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,0.6);transform:translateY(40px);transition:transform .35s var(--spring);position:relative;}
+.paywall-overlay.show .paywall-card{transform:translateY(0);}
+.paywall-card::-webkit-scrollbar{width:0;}
+.paywall-x{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.08);color:var(--txt-dim);font-size:15px;display:flex;align-items:center;justify-content:center;}
+.paywall-badge{font-size:24px;font-weight:800;}.paywall-badge b{background:linear-gradient(135deg,#FFD60A,#FF9F0A);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.paywall-price{font-size:40px;font-weight:900;margin:4px 0 2px;letter-spacing:-0.03em;}
+.paywall-price span{font-size:15px;font-weight:600;color:var(--txt-dim);}
+.paywall-reason{font-size:13.5px;color:var(--orange);font-weight:600;background:rgba(255,159,10,0.12);border:1px solid rgba(255,159,10,0.25);padding:9px 12px;border-radius:12px;margin:8px 0 4px;}
+.paywall-benefits{display:flex;flex-direction:column;gap:2px;margin:16px 0;}
+.pb{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.06);}
+.pb:last-child{border-bottom:none;}
+.pb-e{font-size:22px;width:28px;text-align:center;}
+.pb-t{font-size:15px;font-weight:700;}
+.pb-d{font-size:12px;color:var(--txt-dim);}
+.pb-check{margin-left:auto;color:var(--green);font-weight:900;font-size:16px;}
+.paywall-or{text-align:center;font-size:12px;color:var(--txt-faint);margin:14px 0 10px;font-weight:600;}
+.paywall-code{display:flex;gap:8px;}
+.paywall-code input{flex:1;text-transform:uppercase;font-size:13px;letter-spacing:0.04em;}
+.paywall-code input.shake{animation:shake .45s;border-color:var(--red);}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+.paywall-foot{text-align:center;font-size:11px;color:var(--txt-faint);margin-top:14px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <!-- ============ LOGIN ============ -->
+  <section class="screen" id="scr-auth">
+    <div class="login-wrap scroll" style="padding-bottom:30px;">
+      <div class="login-logo">
+        <div class="big">🍏</div>
+        <h1>SnackIQ<span class="logo-dot"></span></h1>
+        <p id="auth-tag">Dein intelligenter Snack-Berater</p>
+      </div>
+      <div class="glass-card" style="margin-top:20px;">
+        <div id="reg-only">
+          <div class="field"><label>Avatar wählen</label>
+            <div class="avatar-pick" id="avatar-pick"></div>
+          </div>
+          <div class="field"><label>Name</label><input type="text" id="in-name" placeholder="Max Mustermann" autocomplete="name"/></div>
+        </div>
+        <div class="field"><label>E-Mail</label><input type="email" id="in-email" placeholder="du@beispiel.at" autocomplete="email"/></div>
+        <div class="field"><label>Passwort</label><input type="password" id="in-pass" placeholder="••••••••" autocomplete="current-password"/></div>
+        <label class="checkbox-row"><input type="checkbox" id="in-stay" checked/> Eingeloggt bleiben</label>
+        <div class="err" id="auth-err"></div>
+        <button class="btn" id="auth-btn" style="margin-top:8px;">Anmelden</button>
+        <div class="auth-switch" id="auth-switch">Noch kein Konto? <span>Registrieren</span></div>
+      </div>
+      <div class="kbd-hint">Daten werden lokal im Browser gespeichert (localStorage).</div>
+    </div>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen has-tabbar" id="scr-home">
+    <div class="appbar">
+      <div style="flex:1;">
+        <h1>Hi <span id="home-name">!</span></h1>
+        <div class="sub" id="home-date"></div>
+      </div>
+      <div style="font-size:36px;" id="home-avatar">🙂</div>
+    </div>
+    <div class="scroll">
+      <div class="glass-card home-hero">
+        <div class="big-emo">🍏</div>
+        <h2>Finde deinen perfekten Snack</h2>
+        <p>KI-gestützte Empfehlungen aus 60+ Supermarkt-Produkten</p>
+        <button class="btn" style="margin-top:16px;" onclick="startWizard()">🔍 Snack-Suche starten</button>
+      </div>
+      <div class="sec-title">Schnellzugriff</div>
+      <div class="quick-grid">
+        <div class="glass-card quick" onclick="go('scr-chat')"><div class="qe">🤖</div><div class="qt">KI-Berater</div><div class="qd">Frag den Snack-Coach</div></div>
+        <div class="glass-card quick" onclick="go('scr-cart')"><div class="qe">🛒</div><div class="qt">Warenkorb</div><div class="qd"><span id="home-cart-n">0</span> Produkte</div></div>
+        <div class="glass-card quick" onclick="go('scr-stats')"><div class="qe">📊</div><div class="qt">Statistiken</div><div class="qd">Dein Snack-Verlauf</div></div>
+        <div class="glass-card quick" onclick="openFavs()"><div class="qe">❤️</div><div class="qt">Favoriten</div><div class="qd"><span id="home-fav-n">0</span> gespeichert</div></div>
+      </div>
+      <div class="sec-title">Tipp des Tages</div>
+      <div class="glass-card" style="display:flex;gap:14px;align-items:center;">
+        <div style="font-size:34px;">💡</div>
+        <div style="font-size:14px;color:var(--txt-dim);line-height:1.5;" id="daily-tip"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WIZARD / SUCHE ============ -->
+  <section class="screen has-tabbar" id="scr-search">
+    <div class="appbar">
+      <button class="icon-btn" onclick="wizardBack()" id="wiz-back" style="background:var(--glass);">‹</button>
+      <div style="flex:1;"><h1 style="font-size:22px;">Snack-Suche</h1></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="wiz-progress"></div></div>
+      <div class="progress-label"><span id="wiz-step-l">Schritt 1 von 5</span><span id="wiz-step-name">Geschmack</span></div>
+    </div>
+    <div class="scroll" id="wiz-body"></div>
+    <div class="wizard-nav">
+      <button class="btn ghost" id="wiz-prev" onclick="wizardBack()" style="flex:0 0 110px;">Zurück</button>
+      <button class="btn" id="wiz-next" onclick="wizardNext()">Weiter</button>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="screen has-tabbar" id="scr-results">
+    <div class="appbar">
+      <button class="icon-btn" onclick="go('scr-search')" style="background:var(--glass);">‹</button>
+      <div style="flex:1;"><h1 style="font-size:22px;">Ergebnisse</h1><div class="sub" id="results-count"></div></div>
+      <button class="icon-btn" onclick="startWizard()" style="background:var(--glass);">🔄</button>
+    </div>
+    <div class="scroll" id="results-body"></div>
+  </section>
+
+  <!-- ============ CART ============ -->
+  <section class="screen has-tabbar" id="scr-cart">
+    <div class="appbar"><div style="flex:1;"><h1>Warenkorb</h1><div class="sub" id="cart-sub">Deine Einkaufsliste</div></div></div>
+    <div class="scroll" id="cart-body"></div>
+  </section>
+
+  <!-- ============ STATS ============ -->
+  <section class="screen has-tabbar" id="scr-stats">
+    <div class="appbar"><div style="flex:1;"><h1>Dein Wrapped</h1><div class="sub">Persönliche Snack-Insights</div></div></div>
+    <div class="scroll" id="stats-body"></div>
+  </section>
+
+  <!-- ============ CHAT ============ -->
+  <section class="screen has-tabbar" id="scr-chat" style="padding-bottom:84px;">
+    <div class="appbar"><div style="flex:1;"><h1 style="font-size:22px;">🤖 Snack-Coach</h1><div class="sub">Powered by Claude</div></div>
+      <button class="icon-btn" onclick="go('scr-profile')" title="API-Key" style="background:var(--glass);">⚙️</button>
+    </div>
+    <div class="chat-scroll" id="chat-scroll"></div>
+    <div class="suggest" id="chat-suggest"></div>
+    <div class="chat-input">
+      <textarea id="chat-in" rows="1" placeholder="Frag nach einem Snack..."></textarea>
+      <button onclick="sendChat()" id="chat-send">➤</button>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="screen has-tabbar" id="scr-profile">
+    <div class="appbar"><div style="flex:1;"><h1>Profil</h1></div></div>
+    <div class="scroll" id="profile-body"></div>
+  </section>
+
+  <!-- ============ FAVORITES ============ -->
+  <section class="screen has-tabbar" id="scr-favs">
+    <div class="appbar">
+      <button class="icon-btn" onclick="go('scr-home')" style="background:var(--glass);">‹</button>
+      <div style="flex:1;"><h1 style="font-size:22px;">Favoriten</h1></div>
+    </div>
+    <div class="scroll" id="favs-body"></div>
+  </section>
+
+  <!-- TAB BAR -->
+  <nav class="tabbar" id="tabbar">
+    <div class="tab-indicator" id="tab-ind"></div>
+    <button class="tab" data-scr="scr-home"><span class="ic">🏠</span>Home</button>
+    <button class="tab" data-scr="scr-search"><span class="ic">🔍</span>Suche</button>
+    <button class="tab" data-scr="scr-cart"><span class="ic">🛒</span>Korb</button>
+    <button class="tab" data-scr="scr-stats"><span class="ic">📊</span>Stats</button>
+    <button class="tab" data-scr="scr-profile"><span class="ic">👤</span>Profil</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+   SNACK DATABASE (60+ products)
+   ============================================================ */
+const DB = [
+  // ---- Gesunde Snacks: Obst & Gemüse ----
+  {id:"apfel",name:"Apfel (Gala)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:78,protein:0.4,carbs:18,fat:0.2,sugar:14,fiber:2.4,salt:0},weight:150,priceRange:{min:0.35,max:0.6},nutriScore:"A",ingredients:"Frischer Apfel.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🍎"},
+  {id:"banane",name:"Banane",brand:"Chiquita",category:["obst","frische"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:105,protein:1.3,carbs:23,fat:0.3,sugar:14,fiber:2.6,salt:0},weight:120,priceRange:{min:0.25,max:0.45},nutriScore:"A",ingredients:"Frische Banane.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍌"},
+  {id:"trauben",name:"Weintrauben kernlos",brand:"Frisch",category:["obst","frische"],taste:["süß"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:69,protein:0.7,carbs:17,fat:0.2,sugar:16,fiber:0.9,salt:0},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Frische Weintrauben.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍇"},
+  {id:"karotten",name:"Karotten-Sticks",brand:"Natur pur",category:["gemuese","frische"],taste:["süß","herzhaft"],markets:["billa","spar","hofer","penny"],nutrients:{calories:41,protein:0.9,carbs:8,fat:0.2,sugar:4.7,fiber:2.8,salt:0.1},weight:100,priceRange:{min:0.79,max:1.19},nutriScore:"A",ingredients:"Frische Karotten.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🥕"},
+  {id:"gurke",name:"Gurken-Sticks",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft"],markets:["billa","spar","lidl","penny"],nutrients:{calories:15,protein:0.7,carbs:2,fat:0.1,sugar:1.7,fiber:0.5,salt:0},weight:100,priceRange:{min:0.69,max:0.99},nutriScore:"A",ingredients:"Frische Salatgurke.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥒"},
+  {id:"cherrytomaten",name:"Cherrytomaten",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft","süß"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:18,protein:0.9,carbs:3.9,fat:0.2,sugar:2.6,fiber:1.2,salt:0},weight:100,priceRange:{min:0.99,max:1.79},nutriScore:"A",ingredients:"Frische Cherrytomaten.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍅"},
+
+  // ---- Nüsse & Samen ----
+  {id:"mandeln",name:"Mandeln natural 200g",brand:"Alnatura",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","dm"],nutrients:{calories:115,protein:4.3,carbs:1.2,fat:9.9,sugar:0.9,fiber:2.5,salt:0},weight:20,priceRange:{min:0.45,max:0.65},nutriScore:"B",ingredients:"Mandeln 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio","ohne-palmoel"],image:"🌰"},
+  {id:"walnuesse",name:"Walnusskerne",brand:"Seeberger",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","merkur","interspar"],nutrients:{calories:131,protein:3,carbs:1.4,fat:13,sugar:0.5,fiber:1.3,salt:0},weight:20,priceRange:{min:0.6,max:0.9},nutriScore:"C",ingredients:"Walnusskerne 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","ohne-palmoel"],image:"🌰"},
+  {id:"cashews",name:"Cashewkerne geröstet",brand:"Seeberger",category:["nuesse"],taste:["herzhaft","salzig","cremig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:113,protein:3.4,carbs:5.4,fat:8.8,sugar:1.1,fiber:0.6,salt:0.2},weight:20,priceRange:{min:0.7,max:1.1},nutriScore:"C",ingredients:"Cashewkerne, Sonnenblumenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+  {id:"kuerbiskerne",name:"Kürbiskerne",brand:"Estyria",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","hofer","interspar"],nutrients:{calories:112,protein:5.9,carbs:1,fat:9.5,sugar:0.3,fiber:1.3,salt:0},weight:20,priceRange:{min:0.5,max:0.8},nutriScore:"B",ingredients:"Steirische Kürbiskerne 100%.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🎃"},
+  {id:"studentenfutter",name:"Studentenfutter 200g",brand:"Seeberger",category:["nuesse","suesswaren"],taste:["süß","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:118,protein:3.2,carbs:9,fat:7.8,sugar:7,fiber:1.8,salt:0},weight:25,priceRange:{min:0.4,max:0.7},nutriScore:"C",ingredients:"Rosinen, Cashewkerne, Mandeln, Haselnüsse, Walnüsse.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+  {id:"erdnuesse",name:"Erdnüsse geröstet & gesalzen",brand:"Ültje",category:["nuesse","salzig"],taste:["salzig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:124,protein:5.2,carbs:2.6,fat:10,sugar:0.8,fiber:1.7,salt:0.4},weight:20,priceRange:{min:0.3,max:0.55},nutriScore:"C",ingredients:"Erdnüsse, Pflanzenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+
+  // ---- Milchprodukte ----
+  {id:"ehrmann-joghurt",name:"Fruchtjoghurt Erdbeere",brand:"Ehrmann",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:97,protein:3.3,carbs:13,fat:3,sugar:13,fiber:0,salt:0.1},weight:150,priceRange:{min:0.5,max:0.79},nutriScore:"C",ingredients:"Joghurt, Erdbeerzubereitung, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍶"},
+  {id:"zott-sahne",name:"Sahnejoghurt Vanille",brand:"Zott",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:138,protein:3.1,carbs:16,fat:6.5,sugar:16,fiber:0,salt:0.1},weight:150,priceRange:{min:0.55,max:0.85},nutriScore:"D",ingredients:"Sahnejoghurt, Zucker, Vanille.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍦"},
+  {id:"milfina-quark",name:"Magerquark",brand:"Milfina",category:["milch","protein"],taste:["cremig","sauer"],markets:["hofer","aldi"],nutrients:{calories:67,protein:12,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:100,priceRange:{min:0.45,max:0.69},nutriScore:"A",ingredients:"Magerquark.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
+  {id:"exquisa-quark",name:"Frischkäse Kräuter",brand:"Exquisa",category:["milch"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","penny"],nutrients:{calories:140,protein:7,carbs:3,fat:11,sugar:3,fiber:0,salt:0.8},weight:50,priceRange:{min:1.29,max:1.79},nutriScore:"C",ingredients:"Frischkäse, Kräuter, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
+  {id:"arla-skyr",name:"Skyr Natur",brand:"Arla",category:["milch","protein"],taste:["sauer","cremig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:63,protein:11,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:150,priceRange:{min:0.99,max:1.39},nutriScore:"A",ingredients:"Magermilch, Kulturen.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
+  {id:"huettenkaese",name:"Hüttenkäse",brand:"Schärdinger",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","merkur"],nutrients:{calories:98,protein:12,carbs:3,fat:4.3,sugar:3,fiber:0,salt:0.5},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"B",ingredients:"Körniger Frischkäse, Sahne, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
+
+  // ---- Reiswaffeln / Crackers ----
+  {id:"reiswaffel-alnatura",name:"Reiswaffeln natur",brand:"Alnatura",category:["snacks"],taste:["herzhaft","salzig"],markets:["billa","spar","dm"],nutrients:{calories:28,protein:0.6,carbs:6,fat:0.2,sugar:0.1,fiber:0.3,salt:0.01},weight:8,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Vollkornreis.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio","zuckerfrei"],image:"🍘"},
+  {id:"reiswaffel-gg",name:"Reiswaffeln Schoko",brand:"Gut&Günstig",category:["snacks","suesswaren"],taste:["süß","schokoladig"],markets:["billa","penny"],nutrients:{calories:46,protein:0.7,carbs:6.5,fat:1.9,sugar:3.2,fiber:0.4,salt:0.02},weight:10,priceRange:{min:0.79,max:1.19},nutriScore:"C",ingredients:"Reis, Schokolade (Zucker, Kakao).",allergens:["milch","soja"],tags:["vegetarisch","glutenfrei"],image:"🍘"},
+  {id:"kaesecracker",name:"Käse-Cracker",brand:"TUC",category:["snacks","salzig"],taste:["salzig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:95,protein:1.8,carbs:11,fat:4.8,sugar:0.7,fiber:0.5,salt:0.6},weight:20,priceRange:{min:0.99,max:1.49},nutriScore:"D",ingredients:"Weizenmehl, Pflanzenöl, Käsepulver, Salz.",allergens:["gluten","milch"],tags:["vegetarisch"],image:"🧀"},
+  {id:"vollkornkeks",name:"Vollkornkeks 50g",brand:"Leibniz",category:["gebaeck","snacks"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:106,protein:2,carbs:16,fat:3.6,sugar:5,fiber:1.8,salt:0.2},weight:25,priceRange:{min:1.19,max:1.69},nutriScore:"C",ingredients:"Vollkornweizenmehl, Zucker, Pflanzenfett.",allergens:["gluten"],tags:["vegetarisch"],image:"🍪"},
+
+  // ---- Müsliriegel / Mittelfeld ----
+  {id:"corny-bigchoco",name:"Corny Big Schoko",brand:"Corny",category:["suesswaren","snacks"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:202,protein:3.2,carbs:28,fat:7.5,sugar:15,fiber:1.6,salt:0.2},weight:50,priceRange:{min:0.65,max:0.99},nutriScore:"D",ingredients:"Getreideflocken, Glukosesirup, Schokolade, Zucker.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"koelln-riegel",name:"Müsliriegel Schoko",brand:"Kölln",category:["suesswaren","snacks"],taste:["süß","schokoladig"],markets:["billa","spar","penny"],nutrients:{calories:98,protein:1.5,carbs:13,fat:4,sugar:7,fiber:1.2,salt:0.1},weight:23,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Haferflocken, Schokolade, Honig.",allergens:["gluten","milch"],tags:["vegetarisch"],image:"🍫"},
+  {id:"balisto",name:"Balisto Müsli-Mix",brand:"Balisto",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:185,protein:2.5,carbs:21,fat:10,sugar:15,fiber:1,salt:0.15},weight:37,priceRange:{min:0.79,max:1.19},nutriScore:"D",ingredients:"Milchschokolade, Getreide, Zucker.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+
+  // ---- Fruchtgummi / Süßwaren ----
+  {id:"haribo-goldbaeren",name:"Goldbären 200g",brand:"Haribo",category:["suesswaren"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:343,protein:6.9,carbs:77,fat:0.5,sugar:46,fiber:0,salt:0.07},weight:30,priceRange:{min:0.99,max:1.49},nutriScore:"E",ingredients:"Glukosesirup, Zucker, Gelatine, Aromen.",allergens:[],tags:["glutenfrei","laktosefrei"],image:"🐻"},
+  {id:"trolli",name:"Trolli Saure Glühwürmchen",brand:"Trolli",category:["suesswaren"],taste:["sauer","süß"],markets:["billa","spar","penny","lidl"],nutrients:{calories:330,protein:5,carbs:75,fat:0.3,sugar:50,fiber:0,salt:0.1},weight:30,priceRange:{min:0.89,max:1.29},nutriScore:"E",ingredients:"Glukosesirup, Zucker, Gelatine, Säure.",allergens:[],tags:["glutenfrei","laktosefrei"],image:"🪱"},
+  {id:"weinbrandbohnen",name:"Weinbrandbohnen",brand:"Mozart",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","interspar"],nutrients:{calories:380,protein:2,carbs:60,fat:13,sugar:55,fiber:1,salt:0.05},weight:25,priceRange:{min:1.99,max:2.99},nutriScore:"E",ingredients:"Zucker, Schokolade, Weinbrand.",allergens:["milch","soja"],tags:["vegetarisch"],image:"🍫"},
+
+  // ---- Smoothies / Getränke ----
+  {id:"truefruits",name:"True Fruits Smoothie grün",brand:"True Fruits",category:["getraenke","obst"],taste:["süß","sauer"],markets:["billa","spar","merkur","interspar"],nutrients:{calories:55,protein:0.8,carbs:12,fat:0.3,sugar:11,fiber:1,salt:0},weight:250,priceRange:{min:2.49,max:2.99},nutriScore:"C",ingredients:"Apfel, Mango, Banane, Spinat, Limette.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥤"},
+  {id:"innocent",name:"innocent Smoothie Erdbeere",brand:"innocent",category:["getraenke","obst"],taste:["süß"],markets:["billa","spar","penny"],nutrients:{calories:58,protein:0.6,carbs:13,fat:0.2,sugar:12,fiber:1.4,salt:0},weight:250,priceRange:{min:2.29,max:2.79},nutriScore:"C",ingredients:"Apfel, Banane, Erdbeere, Orange.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍓"},
+  {id:"redbull",name:"Red Bull 250ml",brand:"Red Bull",category:["getraenke"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:115,protein:0,carbs:28,fat:0,sugar:27,fiber:0,salt:0.1},weight:250,priceRange:{min:1.19,max:1.69},nutriScore:"E",ingredients:"Wasser, Saccharose, Taurin, Koffein.",allergens:[],tags:["vegetarisch","glutenfrei","laktosefrei"],image:"🐂"},
+  {id:"monster",name:"Monster Energy 250ml",brand:"Monster",category:["getraenke"],taste:["süß"],markets:["billa","spar","penny","lidl"],nutrients:{calories:120,protein:0,carbs:29,fat:0,sugar:28,fiber:0,salt:0.1},weight:250,priceRange:{min:1.29,max:1.79},nutriScore:"E",ingredients:"Wasser, Zucker, Koffein, Taurin.",allergens:[],tags:["vegetarisch","glutenfrei"],image:"🥫"},
+  {id:"cola",name:"Coca-Cola Dose 250ml",brand:"Coca-Cola",category:["getraenke"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny","merkur","interspar"],nutrients:{calories:105,protein:0,carbs:26,fat:0,sugar:26,fiber:0,salt:0},weight:250,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Wasser, Zucker, Kohlensäure, Koffein.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥤"},
+
+  // ---- Klassische Snacks / Chips ----
+  {id:"pringles-orig",name:"Pringles Original 40g",brand:"Pringles",category:["snacks","salzig"],taste:["salzig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:212,protein:2.1,carbs:20.4,fat:13.2,sugar:0.9,fiber:1.2,salt:0.6},weight:40,priceRange:{min:1.49,max:1.99},nutriScore:"D",ingredients:"Kartoffeln, pflanzliches Öl (Sonnenblume), Reismehl, Weizenstärke, Salz.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥔"},
+  {id:"pringles-sour",name:"Pringles Sour Cream 40g",brand:"Pringles",category:["snacks","salzig"],taste:["salzig","sauer","cremig"],markets:["billa","spar","lidl","penny"],nutrients:{calories:215,protein:2.2,carbs:20,fat:13.5,sugar:1.5,fiber:1.1,salt:0.7},weight:40,priceRange:{min:1.49,max:1.99},nutriScore:"D",ingredients:"Kartoffeln, Pflanzenöl, Sour-Cream-Aroma, Salz.",allergens:["gluten","milch"],tags:["vegetarisch"],image:"🥔"},
+  {id:"pringles-light",name:"Pringles Light Paprika",brand:"Pringles",category:["snacks","salzig","pikant"],taste:["salzig","pikant"],markets:["billa","spar"],nutrients:{calories:180,protein:2,carbs:22,fat:9,sugar:1.5,fiber:1.3,salt:0.6},weight:40,priceRange:{min:1.59,max:2.09},nutriScore:"C",ingredients:"Kartoffeln, reduziertes Öl, Paprika.",allergens:["gluten"],tags:["vegetarisch"],image:"🌶️"},
+  {id:"lays",name:"Lay's Paprika 45g",brand:"Lay's",category:["snacks","salzig","pikant"],taste:["salzig","pikant"],markets:["billa","spar","penny","lidl"],nutrients:{calories:240,protein:2.7,carbs:23,fat:15,sugar:1.4,fiber:1.8,salt:0.7},weight:45,priceRange:{min:0.99,max:1.49},nutriScore:"D",ingredients:"Kartoffeln, Sonnenblumenöl, Paprikawürze.",allergens:[],tags:["vegan","vegetarisch","glutenfrei"],image:"🥔"},
+  {id:"funnyfrisch",name:"Funny-Frisch Chipsfrisch ungarisch",brand:"Funny-Frisch",category:["snacks","salzig","pikant"],taste:["salzig","pikant"],markets:["billa","spar","penny"],nutrients:{calories:238,protein:2.6,carbs:22,fat:15,sugar:1.8,fiber:1.5,salt:0.9},weight:45,priceRange:{min:1.09,max:1.59},nutriScore:"D",ingredients:"Kartoffeln, Pflanzenöl, Paprika, Gewürze.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🥔"},
+  {id:"salinettis",name:"Salinettis Salzbrezeln",brand:"Soletti",category:["snacks","salzig","gebaeck"],taste:["salzig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:97,protein:2.8,carbs:18,fat:1.2,sugar:0.8,fiber:1,salt:1.4},weight:25,priceRange:{min:0.99,max:1.49},nutriScore:"C",ingredients:"Weizenmehl, Salz, Hefe, Pflanzenöl.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥨"},
+  {id:"erdnussflips",name:"Erdnussflips 200g",brand:"Lorenz",category:["snacks","salzig"],taste:["salzig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:107,protein:3.4,carbs:11,fat:5.6,sugar:0.6,fiber:0.8,salt:0.4},weight:20,priceRange:{min:0.99,max:1.39},nutriScore:"C",ingredients:"Maisgrieß, Erdnüsse, Pflanzenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei"],image:"🥜"},
+  {id:"popcorn",name:"Popcorn süß",brand:"SunSnacks",category:["snacks","suesswaren"],taste:["süß"],markets:["hofer","aldi","lidl"],nutrients:{calories:122,protein:1.3,carbs:20,fat:4,sugar:9,fiber:1.5,salt:0.1},weight:25,priceRange:{min:0.79,max:1.19},nutriScore:"C",ingredients:"Mais, Zucker, Pflanzenöl.",allergens:[],tags:["vegetarisch","glutenfrei"],image:"🍿"},
+  {id:"tortilla",name:"Tortilla Chips Nacho",brand:"Santa Maria",category:["snacks","salzig"],taste:["salzig","pikant"],markets:["billa","spar","interspar"],nutrients:{calories:230,protein:3,carbs:28,fat:11,sugar:1,fiber:2,salt:0.8},weight:40,priceRange:{min:1.49,max:1.99},nutriScore:"D",ingredients:"Maismehl, Pflanzenöl, Salz, Gewürze.",allergens:[],tags:["vegan","vegetarisch","glutenfrei"],image:"🌮"},
+
+  // ---- Schokoriegel ----
+  {id:"kitkat",name:"KitKat 4-Finger 41g",brand:"KitKat",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:209,protein:2.7,carbs:24,fat:11,sugar:21,fiber:0.7,salt:0.05},weight:41,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Zucker, Weizenmehl, Kakaobutter, Magermilchpulver.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"twix",name:"Twix 50g",brand:"Twix",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:248,protein:2.4,carbs:32,fat:12,sugar:24,fiber:0.5,salt:0.2},weight:50,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Zucker, Glukosesirup, Weizenmehl, Milchschokolade.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"snickers",name:"Snickers 50g",brand:"Snickers",category:["suesswaren","protein"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:245,protein:4.3,carbs:28,fat:12,sugar:24,fiber:1.2,salt:0.3},weight:50,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Erdnüsse, Zucker, Glukosesirup, Milchschokolade.",allergens:["nuesse","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"lion",name:"Lion 42g",brand:"Lion",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:209,protein:2,carbs:29,fat:9,sugar:21,fiber:0.5,salt:0.15},weight:42,priceRange:{min:0.79,max:1.09},nutriScore:"E",ingredients:"Zucker, Weizenmehl, Kakaobutter, Karamell.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🦁"},
+  {id:"bounty",name:"Bounty 57g",brand:"Bounty",category:["suesswaren"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:268,protein:2.3,carbs:32,fat:14,sugar:27,fiber:1.5,salt:0.2},weight:57,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Kokos, Zucker, Milchschokolade, Glukosesirup.",allergens:["milch","soja"],tags:["vegetarisch"],image:"🥥"},
+  {id:"milka-wafer",name:"Milka Choco Wafer",brand:"Milka",category:["suesswaren","gebaeck"],taste:["süß","schokoladig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:140,protein:1.5,carbs:16,fat:8,sugar:11,fiber:0.5,salt:0.1},weight:30,priceRange:{min:0.99,max:1.49},nutriScore:"E",ingredients:"Milchschokolade, Weizenmehl, Zucker, Haselnuss.",allergens:["gluten","milch","nuesse","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"manner",name:"Manner Schnitten 75g",brand:"Manner",category:["suesswaren","gebaeck"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny","merkur","interspar"],nutrients:{calories:127,protein:1.5,carbs:16,fat:6.5,sugar:11,fiber:0.7,salt:0.05},weight:25,priceRange:{min:0.99,max:1.49},nutriScore:"D",ingredients:"Weizenmehl, Zucker, Haselnüsse, Pflanzenfett, Kakao.",allergens:["gluten","nuesse","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"leibniz-butter",name:"Leibniz Butterkeks",brand:"Leibniz",category:["gebaeck","suesswaren"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:108,protein:1.6,carbs:17,fat:3.5,sugar:5,fiber:0.5,salt:0.2},weight:25,priceRange:{min:1.19,max:1.69},nutriScore:"C",ingredients:"Weizenmehl, Zucker, Butter, Vollei.",allergens:["gluten","milch","ei"],tags:["vegetarisch"],image:"🍪"},
+  {id:"oreo",name:"Oreo Original",brand:"Oreo",category:["gebaeck","suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:131,protein:1.2,carbs:19,fat:5.6,sugar:11,fiber:0.8,salt:0.2},weight:28,priceRange:{min:1.29,max:1.79},nutriScore:"E",ingredients:"Weizenmehl, Zucker, Pflanzenöl, Kakao.",allergens:["gluten","soja"],tags:["vegan","vegetarisch"],image:"🍪"},
+
+  // ---- Brot & Gebäck ----
+  {id:"laugenbrezel",name:"Laugenbrezel",brand:"Ströck",category:["gebaeck","frische"],taste:["salzig","herzhaft"],markets:["billa","spar","merkur"],nutrients:{calories:230,protein:7,carbs:44,fat:2.5,sugar:2,fiber:2.5,salt:1.6},weight:80,priceRange:{min:0.79,max:1.29},nutriScore:"C",ingredients:"Weizenmehl, Wasser, Hefe, Lauge, Salz.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥨"},
+  {id:"vollkornweckerl",name:"Vollkornweckerl",brand:"Anker",category:["gebaeck","frische"],taste:["herzhaft"],markets:["billa","spar","penny"],nutrients:{calories:180,protein:6,carbs:32,fat:2,sugar:2,fiber:5,salt:1},weight:70,priceRange:{min:0.59,max:0.99},nutriScore:"A",ingredients:"Vollkornmehl, Wasser, Saaten, Hefe.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥖"},
+  {id:"croissant",name:"Butter-Croissant",brand:"Ströck",category:["gebaeck","frische"],taste:["süß","cremig"],markets:["billa","spar","merkur","interspar"],nutrients:{calories:240,protein:5,carbs:26,fat:13,sugar:6,fiber:1.5,salt:0.6},weight:55,priceRange:{min:0.89,max:1.39},nutriScore:"D",ingredients:"Weizenmehl, Butter, Zucker, Hefe.",allergens:["gluten","milch","ei"],tags:["vegetarisch"],image:"🥐"},
+
+  // ---- Proteinsnacks ----
+  {id:"jerky",name:"Beef Jerky Original",brand:"Jack Link's",category:["protein","snacks"],taste:["herzhaft","salzig","pikant"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:116,protein:18,carbs:6,fat:2,sugar:5,fiber:0,salt:1.6},weight:25,priceRange:{min:2.99,max:3.99},nutriScore:"C",ingredients:"Rindfleisch, Zucker, Sojasauce, Gewürze.",allergens:["soja","gluten"],tags:["laktosefrei"],image:"🥩"},
+  {id:"bifi",name:"Bifi Original",brand:"Bifi",category:["protein","snacks"],taste:["herzhaft","salzig","pikant"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:113,protein:5,carbs:0.4,fat:10,sugar:0.2,fiber:0,salt:0.9},weight:22.5,priceRange:{min:0.79,max:1.19},nutriScore:"D",ingredients:"Schweinefleisch, Speck, Gewürze.",allergens:[],tags:["glutenfrei","laktosefrei","zuckerfrei"],image:"🌭"},
+  {id:"bifi-salami",name:"Bifi Salami Stick",brand:"Bifi",category:["protein","snacks"],taste:["herzhaft","salzig"],markets:["billa","spar","penny"],nutrients:{calories:140,protein:6,carbs:0.5,fat:13,sugar:0.3,fiber:0,salt:1},weight:25,priceRange:{min:0.89,max:1.29},nutriScore:"D",ingredients:"Schweinefleisch, Rindfleisch, Gewürze.",allergens:[],tags:["glutenfrei","laktosefrei","zuckerfrei"],image:"🌭"},
+  {id:"grenade",name:"Grenade Protein Bar Choc",brand:"Grenade",category:["protein"],taste:["süß","schokoladig"],markets:["billa","interspar","dm"],nutrients:{calories:215,protein:20,carbs:16,fat:9,sugar:2,fiber:5,salt:0.5},weight:60,priceRange:{min:2.49,max:3.29},nutriScore:"C",ingredients:"Proteinmischung, Schokolade, Süßungsmittel.",allergens:["milch","soja","nuesse"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
+  {id:"barebells",name:"Barebells Protein Bar",brand:"Barebells",category:["protein"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","interspar","dm"],nutrients:{calories:200,protein:20,carbs:16,fat:7.5,sugar:1.5,fiber:7,salt:0.4},weight:55,priceRange:{min:2.49,max:2.99},nutriScore:"C",ingredients:"Milchprotein, Schokolade, Süßungsmittel.",allergens:["milch","soja"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
+  {id:"owl",name:"OWL Protein Cookie",brand:"OWL",category:["protein","gebaeck"],taste:["süß","cremig"],markets:["interspar","dm"],nutrients:{calories:230,protein:15,carbs:20,fat:9,sugar:3,fiber:6,salt:0.3},weight:60,priceRange:{min:2.29,max:2.99},nutriScore:"C",ingredients:"Proteinmischung, Hafer, Süßungsmittel.",allergens:["milch","gluten"],tags:["vegetarisch"],image:"🍪"},
+  {id:"sponser",name:"Sponser Protein Bar",brand:"Sponser",category:["protein"],taste:["süß","schokoladig"],markets:["interspar"],nutrients:{calories:195,protein:22,carbs:14,fat:6,sugar:2,fiber:3,salt:0.3},weight:50,priceRange:{min:2.49,max:3.19},nutriScore:"C",ingredients:"Milchprotein, Kakao, Süßungsmittel.",allergens:["milch","soja"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
+  {id:"mozzarella-sticks",name:"Mozzarella-Sticks frisch",brand:"Galbani",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","merkur"],nutrients:{calories:78,protein:6,carbs:0.5,fat:6,sugar:0.5,fiber:0,salt:0.4},weight:30,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Mozzarella, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🧀"},
+  {id:"edamame",name:"Edamame (TK)",brand:"SPAR Natur*pur",category:["protein","gemuese","frische"],taste:["herzhaft","salzig"],markets:["billa","spar","interspar"],nutrients:{calories:121,protein:11,carbs:5,fat:5,sugar:1.5,fiber:5,salt:0.4},weight:100,priceRange:{min:1.99,max:2.79},nutriScore:"A",ingredients:"Sojabohnen.",allergens:["soja"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🫛"},
+  {id:"eier",name:"Gekochtes Ei (2 Stk.)",brand:"Frisch",category:["protein","frische"],taste:["herzhaft"],markets:["billa","spar","hofer","penny"],nutrients:{calories:78,protein:6.3,carbs:0.6,fat:5.3,sugar:0.6,fiber:0,salt:0.3},weight:55,priceRange:{min:0.4,max:0.7},nutriScore:"B",ingredients:"Hühnerei.",allergens:["ei"],tags:["vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🥚"},
+  {id:"nuggets",name:"Chicken Nuggets Snack-Pack",brand:"Wiesenhof",category:["protein","snacks"],taste:["herzhaft","salzig"],markets:["billa","spar","penny"],nutrients:{calories:250,protein:14,carbs:15,fat:15,sugar:1,fiber:1,salt:1.2},weight:100,priceRange:{min:2.49,max:3.29},nutriScore:"D",ingredients:"Hühnerfleisch, Panade (Weizen), Gewürze.",allergens:["gluten"],tags:["laktosefrei"],image:"🍗"},
+
+  // ---- Frische / extra ----
+  {id:"mandarine",name:"Mandarine",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:53,protein:0.8,carbs:13,fat:0.3,sugar:11,fiber:1.8,salt:0},weight:90,priceRange:{min:0.3,max:0.55},nutriScore:"A",ingredients:"Frische Mandarine.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍊"},
+  {id:"heidelbeeren",name:"Heidelbeeren 125g",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:57,protein:0.7,carbs:12,fat:0.3,sugar:10,fiber:2.4,salt:0},weight:125,priceRange:{min:1.99,max:2.99},nutriScore:"A",ingredients:"Frische Heidelbeeren.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🫐"},
+  {id:"oliven",name:"Oliven mariniert",brand:"SPAR",category:["gemuese","salzig","frische"],taste:["salzig","herzhaft"],markets:["billa","spar","interspar"],nutrients:{calories:115,protein:0.8,carbs:1,fat:11,sugar:0.5,fiber:3,salt:2},weight:50,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Oliven, Olivenöl, Kräuter, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🫒"},
+  {id:"datteln",name:"Medjool Datteln",brand:"Seeberger",category:["obst","suesswaren"],taste:["süß"],markets:["billa","spar","dm"],nutrients:{calories:66,protein:0.4,carbs:15,fat:0.1,sugar:15,fiber:1.5,salt:0},weight:24,priceRange:{min:0.8,max:1.2},nutriScore:"B",ingredients:"Getrocknete Datteln.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🌴"},
+  {id:"proteinpudding",name:"High Protein Pudding Schoko",brand:"Ehrmann",category:["milch","protein"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:73,protein:10,carbs:5,fat:1.4,sugar:4.6,fiber:0.5,salt:0.15},weight:200,priceRange:{min:0.99,max:1.49},nutriScore:"B",ingredients:"Magermilch, Milcheiweiß, Kakao, Süßungsmittel.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍫"},
+  {id:"reiskuchen",name:"Reiskuchen Karamell",brand:"Kelkin",category:["snacks","suesswaren"],taste:["süß"],markets:["billa","interspar","dm"],nutrients:{calories:50,protein:0.7,carbs:9,fat:1.2,sugar:3,fiber:0.3,salt:0.05},weight:11,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Reis, Karamell, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍘"},
+
+  // ============ EIGENMARKEN österreichischer Ketten (aktuell) ============
+  // ---- SPAR Eigenmarken ----
+  {id:"sbudget-riegel",name:"S-BUDGET Müsliriegel Schoko",brand:"S-BUDGET",category:["suesswaren","snacks"],taste:["süß","schokoladig"],markets:["spar","interspar"],nutrients:{calories:106,protein:1.6,carbs:15,fat:4.2,sugar:8,fiber:1.1,salt:0.1},weight:25,priceRange:{min:0.15,max:0.25},nutriScore:"D",ingredients:"Getreideflocken, Milchschokolade, Glukosesirup, Zucker.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"sbudget-erdnuss",name:"S-BUDGET Erdnüsse gesalzen",brand:"S-BUDGET",category:["nuesse","salzig"],taste:["salzig","herzhaft"],markets:["spar","interspar"],nutrients:{calories:122,protein:5,carbs:2.5,fat:10,sugar:0.7,fiber:1.6,salt:0.5},weight:20,priceRange:{min:0.2,max:0.35},nutriScore:"C",ingredients:"Erdnüsse, Pflanzenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+  {id:"spar-protein-riegel",name:"SPAR HIGH PROTEIN Riegel Cookie",brand:"SPAR High Protein",category:["protein"],taste:["süß","cremig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:198,protein:20,carbs:17,fat:7,sugar:2,fiber:6,salt:0.3},weight:50,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Milchprotein, Süßungsmittel, Schokolade, Ballaststoffe.",allergens:["milch","soja"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
+  {id:"spar-protein-pudding",name:"SPAR HIGH PROTEIN Pudding Vanille",brand:"SPAR High Protein",category:["milch","protein"],taste:["süß","cremig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:74,protein:10,carbs:6,fat:1.3,sugar:5,fiber:0,salt:0.15},weight:200,priceRange:{min:0.99,max:1.39},nutriScore:"B",ingredients:"Magermilch, Milcheiweiß, Süßungsmittel, Vanille.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍮"},
+  {id:"sparnatur-apfelchips",name:"SPAR Natur*pur Bio Apfelchips",brand:"SPAR Natur*pur",category:["obst","snacks"],taste:["süß"],markets:["billa","spar","interspar"],nutrients:{calories:88,protein:0.4,carbs:19,fat:0.3,sugar:14,fiber:3,salt:0},weight:20,priceRange:{min:1.49,max:1.99},nutriScore:"B",ingredients:"Bio-Apfel getrocknet 100%.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio","zuckerfrei","ohne-palmoel"],image:"🍎"},
+
+  // ---- HOFER Eigenmarken ----
+  {id:"snackfun-popcorn",name:"Snack Fun Mikrowellen-Popcorn",brand:"Snack Fun",category:["snacks","salzig"],taste:["salzig"],markets:["hofer","aldi"],nutrients:{calories:130,protein:2.5,carbs:14,fat:7,sugar:0.5,fiber:2.5,salt:0.8},weight:25,priceRange:{min:0.4,max:0.7},nutriScore:"C",ingredients:"Maiskörner, Pflanzenöl, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍿"},
+  {id:"snackfun-sticks",name:"Snack Fun Twisted Sticks Salz",brand:"Snack Fun",category:["snacks","salzig","gebaeck"],taste:["salzig"],markets:["hofer","aldi"],nutrients:{calories:99,protein:2.6,carbs:18,fat:1.5,sugar:0.9,fiber:1,salt:1.5},weight:25,priceRange:{min:0.3,max:0.55},nutriScore:"C",ingredients:"Weizenmehl, Pflanzenöl, Salz, Hefe.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥨"},
+  {id:"myvay-gemuesechips",name:"My Vay Gemüsechips",brand:"My Vay",category:["snacks","gemuese"],taste:["salzig","herzhaft"],markets:["hofer","aldi"],nutrients:{calories:135,protein:1.5,carbs:13,fat:8,sugar:3,fiber:3,salt:0.7},weight:25,priceRange:{min:0.99,max:1.49},nutriScore:"C",ingredients:"Gemüse (Rote Bete, Pastinake, Karotte), Sonnenblumenöl, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","ohne-palmoel"],image:"🥕"},
+  {id:"myvay-nussmix",name:"My Vay Nuss-Frucht-Mix",brand:"My Vay",category:["nuesse","obst"],taste:["süß","herzhaft"],markets:["hofer","aldi"],nutrients:{calories:120,protein:3.3,carbs:9,fat:7.5,sugar:7,fiber:2,salt:0},weight:25,priceRange:{min:0.6,max:0.9},nutriScore:"C",ingredients:"Cashews, Mandeln, Cranberries, Rosinen.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+  {id:"milfina-skyr",name:"Milfina Skyr Natur",brand:"Milfina",category:["milch","protein"],taste:["sauer","cremig"],markets:["hofer","aldi"],nutrients:{calories:64,protein:11,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:150,priceRange:{min:0.69,max:0.99},nutriScore:"A",ingredients:"Magermilch, Joghurtkulturen.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
+  {id:"milfina-proteinjoghurt",name:"Milfina High Protein Joghurt",brand:"Milfina",category:["milch","protein"],taste:["süß","cremig"],markets:["hofer","aldi"],nutrients:{calories:60,protein:10,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:200,priceRange:{min:0.79,max:1.09},nutriScore:"A",ingredients:"Magermilch, Milcheiweiß, Süßungsmittel, Frucht.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍶"},
+
+  // ---- MPREIS Eigenmarken (Tirol) ----
+  {id:"jt-fruchtjoghurt",name:"Jeden Tag Fruchtjoghurt Erdbeere",brand:"Jeden Tag",category:["milch"],taste:["süß","cremig"],markets:["mpreis"],nutrients:{calories:92,protein:3.2,carbs:13,fat:2.8,sugar:13,fiber:0,salt:0.1},weight:150,priceRange:{min:0.35,max:0.55},nutriScore:"C",ingredients:"Joghurt, Erdbeerzubereitung, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍶"},
+  {id:"jt-muesliriegel",name:"Jeden Tag Müsliriegel Schoko",brand:"Jeden Tag",category:["suesswaren","snacks"],taste:["süß","schokoladig"],markets:["mpreis"],nutrients:{calories:104,protein:1.5,carbs:15,fat:4,sugar:8,fiber:1.1,salt:0.1},weight:25,priceRange:{min:0.15,max:0.25},nutriScore:"D",ingredients:"Getreideflocken, Milchschokolade, Glukosesirup.",allergens:["gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"jt-salzstangen",name:"Jeden Tag Salzstangen",brand:"Jeden Tag",category:["snacks","salzig","gebaeck"],taste:["salzig"],markets:["mpreis"],nutrients:{calories:95,protein:2.7,carbs:18,fat:1.2,sugar:0.8,fiber:1,salt:1.5},weight:25,priceRange:{min:0.2,max:0.4},nutriScore:"C",ingredients:"Weizenmehl, Salz, Hefe, Pflanzenöl.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥨"},
+  {id:"jtbio-studentenfutter",name:"Jeden Tag Bio Studentenfutter",brand:"Jeden Tag Bio",category:["nuesse","suesswaren"],taste:["süß","herzhaft"],markets:["mpreis"],nutrients:{calories:117,protein:3.3,carbs:9,fat:7.8,sugar:6.5,fiber:1.9,salt:0},weight:25,priceRange:{min:0.5,max:0.8},nutriScore:"C",ingredients:"Bio-Rosinen, Bio-Cashews, Bio-Mandeln, Bio-Haselnüsse.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🥜"},
+  {id:"m-mozzarella",name:"M Mozzarella-Sticks",brand:"M",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["mpreis"],nutrients:{calories:80,protein:6.2,carbs:0.6,fat:6,sugar:0.5,fiber:0,salt:0.4},weight:30,priceRange:{min:1.29,max:1.79},nutriScore:"C",ingredients:"Mozzarella, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🧀"},
+
+  // ---- BILLA / clever (REWE Group AT) ----
+  {id:"clever-reiswaffel",name:"clever Reiswaffeln natur",brand:"clever",category:["snacks"],taste:["herzhaft","salzig"],markets:["billa","penny","merkur"],nutrients:{calories:28,protein:0.6,carbs:6,fat:0.2,sugar:0.1,fiber:0.3,salt:0.02},weight:8,priceRange:{min:0.59,max:0.89},nutriScore:"A",ingredients:"Vollkornreis, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🍘"},
+  {id:"clever-cashew",name:"clever Cashewkerne",brand:"clever",category:["nuesse"],taste:["herzhaft","cremig"],markets:["billa","penny","merkur"],nutrients:{calories:113,protein:3.4,carbs:5.4,fat:8.8,sugar:1.1,fiber:0.6,salt:0},weight:20,priceRange:{min:0.6,max:0.9},nutriScore:"C",ingredients:"Cashewkerne 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🥜"},
+  {id:"janatuerlich-apfel",name:"Ja! Natürlich Bio-Apfelringe",brand:"Ja! Natürlich",category:["obst","suesswaren"],taste:["süß"],markets:["billa","penny","merkur"],nutrients:{calories:60,protein:0.5,carbs:14,fat:0.2,sugar:13,fiber:2,salt:0},weight:20,priceRange:{min:1.29,max:1.79},nutriScore:"A",ingredients:"Bio-Apfel getrocknet.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🍏"}
+];
+
+/* ============================================================
+   STATE / STORAGE
+   ============================================================ */
+const LS = {
+  users:"sniq_users",
+  session:"sniq_session",
+  apikey:"sniq_apikey",
+  accent:"sniq_accent"
+};
+/* Accent themes (iOS system colors) */
+const ACCENTS={
+  blau:{a:"#0A84FF",b:"#5E5CE6",rgb:"10 132 255",label:"Ozean"},
+  indigo:{a:"#5E5CE6",b:"#BF5AF2",rgb:"94 92 230",label:"Indigo"},
+  graphit:{a:"#8E8E93",b:"#48484A",rgb:"142 142 147",label:"Graphit"},
+  gruen:{a:"#30D158",b:"#0A84FF",rgb:"48 209 88",label:"Frisch"},
+  pink:{a:"#FF375F",b:"#FF9F0A",rgb:"255 55 95",label:"Sunset"}
+};
+function applyAccent(key){
+  const ac=ACCENTS[key]||ACCENTS.blau;
+  const r=document.documentElement.style;
+  r.setProperty("--accent",ac.a);
+  r.setProperty("--accent2",ac.b);
+  r.setProperty("--accent-rgb",ac.rgb);
+  store.set(LS.accent,key);
+  state.accent=key;
+}
+/* Safe storage – falls back to in-memory if localStorage is blocked
+   (e.g. sandboxed preview iframe / file:// with storage disabled) */
+const _mem={};
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return (k in _mem)?_mem[k]:null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){_mem[k]=v}},
+  remove(k){try{localStorage.removeItem(k)}catch(e){delete _mem[k]}}
+};
+const AVATARS=["🦊","🐼","🐧","🦉","🐸","🐙","🦁","🐨","🦄","🐯","🐵","🐶"];
+/* ===== Free / Plus model ===== */
+const PLUS_PRICE="7,99 €";
+const FREE_WEEKLY_LIMIT=6;                 // max products per rolling 7 days on Free
+const MASTER_KEY="SNCKIQ-PLUS-7F3A-9K2D-2026";  // unlock code for SnackIQ Plus
+function isPremium(){return !!(state.user&&state.user.premium);}
+function weeklyAddCount(){
+  const wk=Date.now()-7*864e5;
+  state.user.data.addLog=(state.user.data.addLog||[]).filter(t=>t>wk);
+  return state.user.data.addLog.length;
+}
+function weeklyRemaining(){return Math.max(0,FREE_WEEKLY_LIMIT-weeklyAddCount());}
+function canAdd(){return isPremium()||weeklyAddCount()<FREE_WEEKLY_LIMIT;}
+function activatePremium(){state.user.premium=true;saveUser();toast("✨ SnackIQ Plus aktiv!");}
+function redeemCode(code){
+  if((code||"").trim().toUpperCase()===MASTER_KEY){activatePremium();return true;}
+  return false;
+}
+const PLUS_BENEFITS=[
+  ["🛒","Unbegrenzt Produkte","statt max. "+FREE_WEEKLY_LIMIT+" pro Woche"],
+  ["📊","Volles Wrapped","alle Insights statt nur Nutri-Score"],
+  ["👅","Alle Geschmacks-Filter","feinere Suche & Kombinationen"],
+  ["📤","Daten-Export & Backup","deine Daten sichern"],
+  ["🤖","KI-Berater ohne Limit","unbegrenzte Snack-Beratung"],
+  ["🎨","Alle Akzent-Themes","volle Personalisierung"]
+];
+function showPaywall(reason){
+  closePaywall();
+  const ov=document.createElement("div");
+  ov.className="paywall-overlay";ov.id="paywall";
+  ov.onclick=e=>{if(e.target===ov)closePaywall();};
+  ov.innerHTML=`<div class="paywall-card">
+    <button class="paywall-x" onclick="closePaywall()">✕</button>
+    <div class="paywall-badge">✨ SnackIQ <b>Plus</b></div>
+    <div class="paywall-price">${PLUS_PRICE}<span>/ Monat</span></div>
+    ${reason?`<div class="paywall-reason">${reason}</div>`:""}
+    <div class="paywall-benefits">
+      ${PLUS_BENEFITS.map(([e,t,d])=>`<div class="pb"><span class="pb-e">${e}</span><div><div class="pb-t">${t}</div><div class="pb-d">${d}</div></div><span class="pb-check">✓</span></div>`).join("")}
+    </div>
+    <button class="btn" onclick="upgradeNow()">${PLUS_PRICE} – Jetzt upgraden</button>
+    <div class="paywall-or">oder Code einlösen</div>
+    <div class="paywall-code">
+      <input type="text" id="paywall-code" placeholder="SNCKIQ-PLUS-..." autocomplete="off" spellcheck="false">
+      <button class="btn ghost sm" onclick="applyCode()">Einlösen</button>
+    </div>
+    <div class="paywall-foot">Simulierte Zahlung · jederzeit kündbar · lokal gespeichert</div>
+  </div>`;
+  document.getElementById("app").appendChild(ov);
+  requestAnimationFrame(()=>ov.classList.add("show"));
+}
+function closePaywall(){const p=document.getElementById("paywall");if(p){p.classList.remove("show");setTimeout(()=>p.remove(),250);}}
+function upgradeNow(){activatePremium();closePaywall();afterUpgrade();}
+function applyCode(){
+  const v=document.getElementById("paywall-code").value;
+  if(redeemCode(v)){closePaywall();afterUpgrade();}
+  else{const i=document.getElementById("paywall-code");i.classList.add("shake");i.value="";i.placeholder="Ungültiger Code";setTimeout(()=>i.classList.remove("shake"),500);}
+}
+function afterUpgrade(){renderScreen(state.screen);if(state.screen==="scr-profile")renderProfile();}
+const TIPS=[
+  "Nüsse liefern gesunde Fette – aber 30g reichen schon als Portion.",
+  "Skyr und Magerquark sind echte Protein-Bomben mit wenig Fett.",
+  "Achte auf den Zuckergehalt: Smoothies können viel Fruchtzucker haben.",
+  "Ein Apfel vor dem Einkauf senkt Heißhunger auf Süßes.",
+  "Edamame sind vegan und liefern 11g Protein pro 100g.",
+  "Reiswaffeln natur sind kalorienarm – aber ballaststoffarm. Kombiniere mit Hüttenkäse!",
+  "Dunkle Schokolade (>70%) hat weniger Zucker als Milchschokolade."
+];
+let state={user:null, screen:"scr-auth", authMode:"login", regAvatar:"🦊", accent:"blau"};
+let wizard={step:0, taste:[], category:[], freetext:"", kcalMode:"preset", kcalPreset:null, kcalExact:300, proteinMode:"preset", proteinPreset:null, proteinExact:10, restrictions:[]};
+let lastResults=[];
+let resultMarket="all";
+
+function loadUsers(){try{return JSON.parse(store.get(LS.users))||{}}catch(e){return {}}}
+function saveUsers(u){store.set(LS.users,JSON.stringify(u));}
+function hash(p){return btoa(unescape(encodeURIComponent(p)));}
+function saveUser(){if(!state.user)return;const u=loadUsers();u[state.user.email]=state.user;saveUsers(u);}
+
+function defaultUserData(){return{cart:{},favorites:[],history:[],chat:[],addLog:[],profile:{goalKcal:2000,goalProtein:60,allergies:[],favTaste:"",prefMarkets:[],maxPrice:0,reduceMotion:false,region:"at",defaultRestrictions:[]}};}
+/* Deep-merge defaults into an existing user (adds fields introduced in newer versions) */
+function migrateUser(u){
+  const d=defaultUserData();
+  u.data={...d,...(u.data||{})};
+  u.data.profile={...d.profile,...(u.data.profile||{})};
+  if(u.premium===undefined)u.premium=false;
+  return u;
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+const TAB_ORDER=["scr-home","scr-search","scr-cart","scr-stats","scr-profile"];
+function go(scr,back=false){
+  const cur=document.querySelector(".screen.active");
+  if(cur){cur.classList.remove("active");if(back)cur.classList.add("back");setTimeout(()=>cur.classList.remove("back"),320);}
+  const next=document.getElementById(scr);
+  next.classList.add("active");
+  state.screen=scr;
+  updateTabbar();
+  renderScreen(scr);
+}
+function updateTabbar(){
+  const tb=document.getElementById("tabbar");
+  const show=state.user && state.screen!=="scr-auth";
+  tb.style.display=show?"flex":"none";
+  const tabs=[...document.querySelectorAll(".tab")];
+  // the search tab maps to the "scr-search" key; highlight it during the wizard/results too
+  const activeKey=(state.screen==="scr-results")?"scr-search":state.screen;
+  tabs.forEach(t=>t.classList.toggle("on",t.dataset.scr===activeKey));
+  const ind=document.getElementById("tab-ind");
+  const activeTab=tabs.find(t=>t.dataset.scr===activeKey);
+  if(show && activeTab && tb.offsetWidth>0){
+    ind.style.opacity="1";
+    // measure the real tab position so the indicator never drifts
+    const center=activeTab.offsetLeft + activeTab.offsetWidth/2;
+    ind.style.transform=`translateX(${center - ind.offsetWidth/2}px)`;
+  } else { ind.style.opacity="0"; }
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  if(t.dataset.scr==="scr-search"){startWizard();}else go(t.dataset.scr);
+}));
+
+function renderScreen(scr){
+  switch(scr){
+    case "scr-home":renderHome();break;
+    case "scr-cart":renderCart();break;
+    case "scr-stats":renderStats();break;
+    case "scr-profile":renderProfile();break;
+    case "scr-favs":renderFavs();break;
+    case "scr-chat":renderChat();break;
+  }
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+function renderAvatarPick(){
+  const c=document.getElementById("avatar-pick");
+  c.innerHTML="";
+  AVATARS.forEach(a=>{
+    const d=document.createElement("div");
+    d.className="av"+(a===state.regAvatar?" on":"");
+    d.textContent=a;
+    d.onclick=()=>{state.regAvatar=a;renderAvatarPick();};
+    c.appendChild(d);
+  });
+}
+function setAuthMode(m){
+  state.authMode=m;
+  document.getElementById("reg-only").classList.toggle("hidden",m==="login");
+  document.getElementById("auth-btn").textContent=m==="login"?"Anmelden":"Konto erstellen";
+  document.getElementById("auth-tag").textContent=m==="login"?"Willkommen zurück":"Erstelle dein Konto";
+  document.getElementById("auth-switch").innerHTML=m==="login"
+    ?'Noch kein Konto? <span>Registrieren</span>':'Schon ein Konto? <span>Anmelden</span>';
+  document.querySelector("#auth-switch span").onclick=()=>setAuthMode(m==="login"?"register":"login");
+  document.getElementById("auth-err").textContent="";
+}
+function doAuth(){
+  const email=document.getElementById("in-email").value.trim().toLowerCase();
+  const pass=document.getElementById("in-pass").value;
+  const err=document.getElementById("auth-err");
+  const stay=document.getElementById("in-stay").checked;
+  if(!email||!pass){err.textContent="Bitte E-Mail und Passwort eingeben.";return;}
+  const users=loadUsers();
+  if(state.authMode==="register"){
+    const name=document.getElementById("in-name").value.trim();
+    if(!name){err.textContent="Bitte gib deinen Namen ein.";return;}
+    if(users[email]){err.textContent="Diese E-Mail ist bereits registriert.";return;}
+    if(pass.length<4){err.textContent="Passwort muss mind. 4 Zeichen haben.";return;}
+    users[email]={name,email,pass:hash(pass),avatar:state.regAvatar,premium:false,data:defaultUserData()};
+    saveUsers(users);
+    state.user=users[email];
+  }else{
+    const u=users[email];
+    if(!u||u.pass!==hash(pass)){err.textContent="E-Mail oder Passwort falsch.";return;}
+    state.user=migrateUser(u);
+  }
+  if(stay)store.set(LS.session,email);
+  enterApp();
+}
+function enterApp(){
+  document.body.classList.toggle("reduce-motion",!!state.user.data.profile.reduceMotion);
+  go("scr-home");
+  document.getElementById("tabbar").style.display="flex";
+  requestAnimationFrame(updateTabbar);
+}
+function logout(){
+  store.remove(LS.session);
+  state.user=null;
+  document.getElementById("in-email").value="";
+  document.getElementById("in-pass").value="";
+  go("scr-auth");
+  document.getElementById("tabbar").style.display="none";
+}
+
+/* ============================================================
+   HOME
+   ============================================================ */
+function renderHome(){
+  document.getElementById("home-name").textContent=state.user.name.split(" ")[0]+" 👋";
+  document.getElementById("home-avatar").textContent=state.user.avatar;
+  const d=new Date();
+  document.getElementById("home-date").textContent=d.toLocaleDateString("de-AT",{weekday:"long",day:"numeric",month:"long"});
+  const cartN=Object.values(state.user.data.cart).reduce((a,b)=>a+b,0);
+  document.getElementById("home-cart-n").textContent=cartN;
+  document.getElementById("home-fav-n").textContent=state.user.data.favorites.length;
+  document.getElementById("daily-tip").textContent=TIPS[d.getDate()%TIPS.length];
+}
+
+/* ============================================================
+   WIZARD
+   ============================================================ */
+/* Extended taste palette – each has a matcher so new tastes work without editing every product */
+const TASTE_DEFS=[
+  {id:"süß",emo:"🍬",label:"Süß",match:p=>p.taste.includes("süß")},
+  {id:"salzig",emo:"🧂",label:"Salzig",match:p=>p.taste.includes("salzig")},
+  {id:"schokoladig",emo:"🍫",label:"Schokoladig",match:p=>p.taste.includes("schokoladig")},
+  {id:"sauer",emo:"🍋",label:"Sauer",match:p=>p.taste.includes("sauer")},
+  {id:"pikant",emo:"🌶️",label:"Pikant",match:p=>p.taste.includes("pikant")},
+  {id:"herzhaft",emo:"🧀",label:"Herzhaft",match:p=>p.taste.includes("herzhaft")},
+  {id:"cremig",emo:"🥛",label:"Cremig",match:p=>p.taste.includes("cremig")},
+  {id:"fruchtig",emo:"🍓",label:"Fruchtig",match:p=>p.category.includes("obst")||/frucht|beere|apfel|banane|mango|erdbeer|trauben|mandarin|dattel/i.test(p.name+p.ingredients)},
+  {id:"nussig",emo:"🥜",label:"Nussig",match:p=>p.category.includes("nuesse")||/nuss|mandel|cashew|erdnuss|haselnuss|kürbiskern|walnuss/i.test(p.name+p.ingredients)},
+  {id:"knusprig",emo:"🥨",label:"Knusprig",match:p=>p.category.includes("snacks")||/chips|cracker|waffel|flips|brezel|keks|sticks|cornflakes|popcorn/i.test(p.name)},
+  {id:"würzig",emo:"🧅",label:"Würzig",match:p=>p.taste.includes("pikant")||/paprika|gewürz|chili|ungarisch|nacho|kräuter|salami|jerky/i.test(p.name+p.ingredients)},
+  {id:"erfrischend",emo:"🧊",label:"Erfrischend",match:p=>p.category.includes("getraenke")||p.category.includes("frische")||/smoothie|gurke|melone/i.test(p.name)}
+];
+const TASTES=TASTE_DEFS.map(t=>[t.id,t.emo]);
+function tasteMatch(p,id){const d=TASTE_DEFS.find(t=>t.id===id);return d?d.match(p):p.taste.includes(id);}
+const CATS=[["obst","🍎","Obst & Gemüse"],["nuesse","🥜","Nüsse & Samen"],["snacks","🍿","Snacks & Chips"],["milch","🥛","Milchprodukte"],["suesswaren","🍫","Süßwaren"],["gebaeck","🥖","Brot & Gebäck"],["protein","🥩","Proteinsnacks"],["getraenke","🧃","Getränke"],["frische","🥗","Frischesnacks"]];
+const STEP_NAMES=["Geschmack","Kategorie","Kalorien","Protein","Einschränkungen"];
+
+function startWizard(){
+  const pref=state.user?.data?.profile;
+  const favTaste=pref?.favTaste?[pref.favTaste]:[];
+  wizard={step:0,taste:[...favTaste],category:[],freetext:"",kcalMode:"preset",kcalPreset:null,kcalExact:300,proteinMode:"preset",proteinPreset:null,proteinExact:10,restrictions:[...(pref?.defaultRestrictions||[])]};
+  go("scr-search");
+  renderWizard();
+}
+function renderWizard(){
+  const pct=((wizard.step+1)/5)*100;
+  document.getElementById("wiz-progress").style.width=pct+"%";
+  document.getElementById("wiz-step-l").textContent=`Schritt ${wizard.step+1} von 5`;
+  document.getElementById("wiz-step-name").textContent=STEP_NAMES[wizard.step];
+  document.getElementById("wiz-prev").style.visibility=wizard.step===0?"hidden":"visible";
+  document.getElementById("wiz-next").textContent=wizard.step===4?"🔍 Snacks finden":"Weiter";
+  const b=document.getElementById("wiz-body");
+  let h="";
+  if(wizard.step===0){
+    h=`<div class="step-h">Worauf hast du Lust?</div><div class="step-sub">Wähle einen oder mehrere Geschmäcker (Mehrfachauswahl)</div><div class="chips taste-chips">`;
+    TASTE_DEFS.forEach(t=>h+=`<div class="chip ${wizard.taste.includes(t.id)?'on':''}" onclick="toggleArr(wizard.taste,'${t.id}');renderWizard()">${t.emo} ${t.label}</div>`);
+    h+=`</div>`;
+  }else if(wizard.step===1){
+    h=`<div class="step-h">Welche Kategorie?</div><div class="step-sub">Tippe auf eine oder mehrere Karten</div><div class="cat-grid">`;
+    CATS.forEach(([id,e,n])=>h+=`<div class="cat-card ${wizard.category.includes(id)?'on':''}" onclick="toggleArr(wizard.category,'${id}');renderWizard()"><div class="emo">${e}</div>${n}</div>`);
+    h+=`</div><div class="field" style="margin-top:18px;"><label>Freitext-Suche</label><input type="text" id="wiz-free" placeholder="z.B. Salinettis, Waffeln, Studentenfutter..." value="${wizard.freetext}" oninput="wizard.freetext=this.value"></div>`;
+  }else if(wizard.step===2){
+    h=`<div class="step-h">Wie viele Kalorien?</div><div class="step-sub">Pro Portion</div>
+    <div class="opt-stack">
+      ${kcalOpt("leicht","🟢","Leicht","unter 150 kcal")}
+      ${kcalOpt("mittel","🟡","Mittel","150–300 kcal")}
+      ${kcalOpt("satt","🔴","Satt","300+ kcal")}
+    </div>
+    <div class="glass-card" style="margin-top:16px;">
+      <div class="toggle-row" style="padding:0;"><span>Genaue Zahl angeben</span><div class="switch ${wizard.kcalMode==='exact'?'on':''}" onclick="wizard.kcalMode=wizard.kcalMode==='exact'?'preset':'exact';renderWizard()"></div></div>
+      ${wizard.kcalMode==='exact'?`<div class="slider-box"><div class="slider-val">${wizard.kcalExact} kcal</div><input type="range" min="50" max="600" step="10" value="${wizard.kcalExact}" oninput="wizard.kcalExact=+this.value;document.querySelector('#scr-search .slider-val').textContent=this.value+' kcal'"><div class="progress-label"><span>50</span><span>max. Kalorien</span><span>600</span></div></div>`:''}
+    </div>`;
+  }else if(wizard.step===3){
+    h=`<div class="step-h">Wie viel Protein?</div><div class="step-sub">Mindestgehalt pro Portion</div>
+    <div class="opt-stack">
+      ${protOpt("viel","💪","Viel Protein","mehr als 10g")}
+      ${protOpt("mittel","⚖️","Ausgewogen","5–10g")}
+      ${protOpt("egal","🌱","Egal","kein Filter")}
+    </div>
+    <div class="glass-card" style="margin-top:16px;">
+      <div class="toggle-row" style="padding:0;"><span>Genauen Mindestwert</span><div class="switch ${wizard.proteinMode==='exact'?'on':''}" onclick="wizard.proteinMode=wizard.proteinMode==='exact'?'preset':'exact';renderWizard()"></div></div>
+      ${wizard.proteinMode==='exact'?`<div class="spinner-ctl"><button onclick="wizard.proteinExact=Math.max(0,wizard.proteinExact-1);renderWizard()">−</button><div class="spinner-val">${wizard.proteinExact}g</div><button onclick="wizard.proteinExact=Math.min(40,wizard.proteinExact+1);renderWizard()">+</button></div>`:''}
+    </div>`;
+  }else if(wizard.step===4){
+    const R=["Vegan","Vegetarisch","Glutenfrei","Laktosefrei","Zuckerfrei","Bio","Keine Nüsse","Ohne Palmöl"];
+    h=`<div class="step-h">Einschränkungen?</div><div class="step-sub">Optional – wähle was auf dich zutrifft</div><div class="chips">`;
+    R.forEach(r=>h+=`<div class="chip ${wizard.restrictions.includes(r)?'on':''}" onclick="toggleArr(wizard.restrictions,'${r}');renderWizard()">${r}</div>`);
+    h+=`</div>`;
+  }
+  b.innerHTML=h;
+}
+function kcalOpt(v,e,t,d){return `<div class="opt-btn ${wizard.kcalMode==='preset'&&wizard.kcalPreset===v?'on':''}" onclick="wizard.kcalMode='preset';wizard.kcalPreset='${v}';renderWizard()"><div class="emo">${e}</div><div><div class="ttl">${t}</div><div class="desc">${d}</div></div></div>`;}
+function protOpt(v,e,t,d){return `<div class="opt-btn ${wizard.proteinMode==='preset'&&wizard.proteinPreset===v?'on':''}" onclick="wizard.proteinMode='preset';wizard.proteinPreset='${v}';renderWizard()"><div class="emo">${e}</div><div><div class="ttl">${t}</div><div class="desc">${d}</div></div></div>`;}
+function toggleArr(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function wizardNext(){
+  if(wizard.step<4){wizard.step++;renderWizard();}
+  else runSearch();
+}
+function wizardBack(){
+  if(wizard.step>0){wizard.step--;renderWizard();}
+  else go("scr-home",true);
+}
+
+/* ============================================================
+   MATCHING ENGINE
+   ============================================================ */
+function scoreProduct(p){
+  let score=0,max=0;
+  // taste
+  max+=30;
+  if(wizard.taste.length){
+    const hits=wizard.taste.filter(t=>tasteMatch(p,t)).length;
+    score+=hits>0?30*Math.min(1,hits/Math.max(1,wizard.taste.length))+ (hits>0?10:0):0;
+  }else score+=15;
+  // category
+  max+=30;
+  if(wizard.category.length){
+    if(wizard.category.some(c=>p.category.includes(c)))score+=30;
+  }else score+=15;
+  // freetext
+  if(wizard.freetext.trim()){
+    const q=wizard.freetext.toLowerCase();
+    if((p.name+" "+p.brand).toLowerCase().includes(q))score+=25;else score-=20;
+    max+=25;
+  }
+  // kcal
+  max+=20;
+  const kcal=p.nutrients.calories;
+  if(wizard.kcalMode==="exact"){
+    if(kcal<=wizard.kcalExact)score+=20*(1-Math.abs(kcal-wizard.kcalExact*0.7)/wizard.kcalExact*0.5);
+  }else if(wizard.kcalPreset){
+    if(wizard.kcalPreset==="leicht"&&kcal<150)score+=20;
+    else if(wizard.kcalPreset==="mittel"&&kcal>=150&&kcal<=300)score+=20;
+    else if(wizard.kcalPreset==="satt"&&kcal>300)score+=20;
+    else score+=4;
+  }else score+=10;
+  // protein
+  max+=20;
+  const prot=p.nutrients.protein;
+  if(wizard.proteinMode==="exact"){
+    if(prot>=wizard.proteinExact)score+=20;else score-= (wizard.proteinExact>0?12:0);
+  }else if(wizard.proteinPreset){
+    if(wizard.proteinPreset==="viel"&&prot>10)score+=20;
+    else if(wizard.proteinPreset==="mittel"&&prot>=5&&prot<=10)score+=20;
+    else if(wizard.proteinPreset==="egal")score+=10;
+    else score+=3;
+  }else score+=8;
+  let pct=Math.round(score/max*100);
+  // preferred-market bonus (small, doesn't dominate ranking)
+  const pref=state.user?.data?.profile?.prefMarkets||[];
+  if(pref.length && pref.some(m=>p.markets.includes(m)))pct+=4;
+  return Math.max(0,Math.min(100,pct));
+}
+function passesRestrictions(p){
+  const map={"Vegan":"vegan","Vegetarisch":"vegetarisch","Glutenfrei":"glutenfrei","Laktosefrei":"laktosefrei","Zuckerfrei":"zuckerfrei","Bio":"bio","Ohne Palmöl":"ohne-palmoel"};
+  for(const r of wizard.restrictions){
+    if(r==="Keine Nüsse"){if(p.allergens.includes("nuesse"))return false;continue;}
+    const tag=map[r];
+    if(tag&&!p.tags.includes(tag))return false;
+  }
+  return true;
+}
+function runSearch(){
+  const b=document.getElementById("results-body");
+  go("scr-results");
+  b.innerHTML=`<div class="analyze"><div class="pulse-dots"><span></span><span></span><span></span></div><div class="txt">KI analysiert Snacks...</div></div>`;
+  setTimeout(()=>{
+    let matched=DB.filter(passesRestrictions).map(p=>({p,s:scoreProduct(p)}));
+    // strong filters: if freetext, require some relevance
+    if(wizard.freetext.trim()){
+      const q=wizard.freetext.toLowerCase();
+      const direct=matched.filter(m=>(m.p.name+" "+m.p.brand).toLowerCase().includes(q));
+      if(direct.length)matched=direct;
+    }
+    if(wizard.kcalMode==="exact"){matched=matched.filter(m=>m.p.nutrients.calories<=wizard.kcalExact+30);}
+    // price limit from profile
+    const maxP=state.user?.data?.profile?.maxPrice||0;
+    if(maxP>0)matched=matched.filter(m=>m.p.priceRange.min<=maxP);
+    matched.sort((a,b)=>b.s-a.s);
+    let top=matched.filter(m=>m.s>25).slice(0,30);
+    if(top.length<8)top=matched.slice(0,Math.min(14,matched.length));
+    lastResults=top;
+    // default the market filter to a single preferred market if the user set exactly one
+    const pm=state.user?.data?.profile?.prefMarkets||[];
+    resultMarket=(pm.length===1)?pm[0]:"all";
+    renderResults();
+  },1600);
+}
+const MARKET_FULL={billa:"BILLA",spar:"SPAR",hofer:"HOFER",lidl:"LIDL",penny:"PENNY",interspar:"INTERSPAR",merkur:"MERKUR",mpreis:"MPREIS",aldi:"ALDI",dm:"dm",rewe:"REWE"};
+function setResultMarket(m){resultMarket=m;renderResults();const sc=document.querySelector("#scr-results .scroll");if(sc)sc.scrollTop=0;}
+function renderResults(){
+  const b=document.getElementById("results-body");
+  if(!lastResults.length){
+    document.getElementById("results-count").textContent="0 Snacks";
+    b.innerHTML=`<div class="empty"><div class="e">🤷</div>Keine Snacks gefunden.<br>Probier weniger Filter.</div>`;return;
+  }
+  // markets present in the result pool, ordered by how many products each has
+  const counts={};
+  lastResults.forEach(({p})=>p.markets.forEach(m=>counts[m]=(counts[m]||0)+1));
+  const markets=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  // build the supermarket filter bar
+  let bar=`<div class="market-filter">
+    <button class="mf ${resultMarket==='all'?'on':''}" onclick="setResultMarket('all')">🛒 Alle <span class="mf-n">${lastResults.length}</span></button>
+    ${markets.map(m=>`<button class="mf ${resultMarket===m?'on':''}" onclick="setResultMarket('${m}')"><span class="mk mk-${m}" style="width:18px;height:18px;font-size:9px;">${(({billa:"B",spar:"S",rewe:"R",penny:"P",hofer:"H",lidl:"L",interspar:"IS",merkur:"MK",aldi:"A",dm:"DM",mpreis:"MP"})[m])||m[0].toUpperCase()}</span> ${MARKET_FULL[m]||cap(m)} <span class="mf-n">${counts[m]}</span></button>`).join("")}
+  </div>`;
+  const list=(resultMarket==="all")?lastResults:lastResults.filter(({p})=>p.markets.includes(resultMarket));
+  const label=(resultMarket==="all")?`${list.length} passende Snacks`:`${list.length} bei ${MARKET_FULL[resultMarket]||resultMarket}`;
+  document.getElementById("results-count").textContent=label;
+  b.innerHTML=bar+(list.length?list.map(({p,s})=>productCard(p,s)).join(""):`<div class="empty" style="padding:40px 24px"><div class="e">🏬</div>Keine dieser Snacks bei <b>${MARKET_FULL[resultMarket]}</b>.<br>Wähle „Alle" oder einen anderen Markt.</div>`);
+}
+
+/* ============================================================
+   PRODUCT CARD
+   ============================================================ */
+function nutriClass(n){return n==="A+"?"nutri-Aplus":"nutri-"+n;}
+function marketBadges(markets){
+  const names={billa:"B",spar:"S",rewe:"R",penny:"P",hofer:"H",lidl:"L",interspar:"IS",merkur:"MK",aldi:"A",dm:"DM",mpreis:"MP"};
+  return markets.map(m=>`<div class="mk mk-${m}" title="${m}">${names[m]||m[0].toUpperCase()}</div>`).join("");
+}
+function productCard(p,score){
+  const fav=state.user.data.favorites.includes(p.id);
+  const n=p.nutrients;
+  const scoreHtml=score!=null?`<div class="match-bar"><div class="match-fill" style="width:${score}%"></div></div><div class="match-label">${score}% Match</div>`:"";
+  return `<div class="glass-card prod" id="card-${p.id}">
+    <div class="prod-top">
+      <div class="prod-emo">${p.image}</div>
+      <div class="prod-info">
+        <div class="prod-name">${p.name}</div>
+        <div class="prod-brand"><span class="pb-tag">Hersteller</span> ${p.brand}</div>
+        <div class="markets">${marketBadges(p.markets)}</div>
+      </div>
+      <div class="prod-actions">
+        <span class="nutri ${nutriClass(p.nutriScore)}">${p.nutriScore}</span>
+        <button class="icon-btn heart ${fav?'on':''}" onclick="toggleFav('${p.id}',this)">${fav?'❤️':'🤍'}</button>
+        <button class="icon-btn add" onclick="addToCart('${p.id}',this)">+</button>
+      </div>
+    </div>
+    ${scoreHtml}
+    <div class="pills">
+      <span class="pill">🔥 <b>${n.calories}</b> kcal</span>
+      <span class="pill">💪 <b>${n.protein}</b>g Eiweiß</span>
+      <span class="pill">🌾 <b>${n.carbs}</b>g KH</span>
+      <span class="pill">🧈 <b>${n.fat}</b>g Fett</span>
+      <span class="pill">🍬 <b>${n.sugar}</b>g Zucker</span>
+    </div>
+    <div class="row-between">
+      <span class="price">ca. €${p.priceRange.min.toFixed(2)}–${p.priceRange.max.toFixed(2)}</span>
+      <span style="font-size:11px;color:var(--txt-faint)">${p.weight}g Portion</span>
+    </div>
+    ${p.tags.length?`<div class="tag-row">${p.tags.slice(0,4).map(t=>`<span class="tag">${tagLabel(t)}</span>`).join("")}</div>`:""}
+    <div class="ingr-toggle" onclick="toggleIngr(this)"><span class="arr">▾</span> Inhaltsstoffe & Allergene</div>
+    <div class="ingr-body"><p><b>Zutaten:</b> ${p.ingredients}</p><p style="margin-top:6px;"><b>Allergene:</b> ${p.allergens.length?p.allergens.map(a=>tagLabel(a)).join(", "):"keine deklariert"}</p></div>
+  </div>`;
+}
+function tagLabel(t){const m={"vegan":"Vegan","vegetarisch":"Vegetarisch","glutenfrei":"Glutenfrei","laktosefrei":"Laktosefrei","zuckerfrei":"Zuckerfrei","bio":"Bio","ohne-palmoel":"Ohne Palmöl","gluten":"Gluten","milch":"Milch","nuesse":"Nüsse","soja":"Soja","ei":"Ei"};return m[t]||cap(t);}
+function toggleIngr(el){el.classList.toggle("open");el.nextElementSibling.classList.toggle("open");}
+function toggleFav(id,btn){
+  const f=state.user.data.favorites;const i=f.indexOf(id);
+  if(i>=0){f.splice(i,1);btn.classList.remove("on");btn.textContent="🤍";}
+  else{f.push(id);btn.classList.add("on");btn.textContent="❤️";toast("❤️ Zu Favoriten");}
+  saveUser();
+}
+function addToCart(id,btn){
+  if(!canAdd()){showPaywall("Du hast dein wöchentliches Limit von "+FREE_WEEKLY_LIMIT+" Produkten erreicht.");return;}
+  state.user.data.cart[id]=(state.user.data.cart[id]||0)+1;
+  if(!isPremium()){state.user.data.addLog=state.user.data.addLog||[];state.user.data.addLog.push(Date.now());}
+  saveUser();
+  if(btn){btn.classList.remove("bounce");void btn.offsetWidth;btn.classList.add("bounce");}
+  const n=Object.values(state.user.data.cart).reduce((a,b)=>a+b,0);
+  if(isPremium())toast(`🛒 Hinzugefügt (${n})`);
+  else toast(`🛒 Hinzugefügt · noch ${weeklyRemaining()} diese Woche`);
+}
+
+/* ============================================================
+   CART + GAUGE
+   ============================================================ */
+function nutriToNum(n){return {"A+":100,"A":90,"B":72,"C":54,"D":34,"E":14}[n]??50;}
+function numToNutri(v){if(v>=85)return"A";if(v>=66)return"B";if(v>=48)return"C";if(v>=28)return"D";return"E";}
+function renderCart(){
+  const b=document.getElementById("cart-body");
+  const cart=state.user.data.cart;
+  const ids=Object.keys(cart).filter(id=>cart[id]>0);
+  document.getElementById("cart-sub").textContent=ids.length?`${ids.reduce((a,id)=>a+cart[id],0)} Artikel`:"Deine Einkaufsliste";
+  if(!ids.length){b.innerHTML=`<div class="empty"><div class="e">🛒</div>Dein Warenkorb ist leer.<br><button class="btn sm" style="margin-top:16px;display:inline-flex" onclick="startWizard()">Snacks finden</button></div>`;return;}
+  const items=ids.map(id=>({p:DB.find(x=>x.id===id),q:cart[id]})).filter(x=>x.p);
+  let tot={calories:0,protein:0,fat:0,sugar:0,carbs:0};let scoreSum=0,scoreW=0,priceMin=0,priceMax=0;
+  items.forEach(({p,q})=>{tot.calories+=p.nutrients.calories*q;tot.protein+=p.nutrients.protein*q;tot.fat+=p.nutrients.fat*q;tot.sugar+=p.nutrients.sugar*q;tot.carbs+=p.nutrients.carbs*q;scoreSum+=nutriToNum(p.nutriScore)*q;scoreW+=q;priceMin+=p.priceRange.min*q;priceMax+=p.priceRange.max*q;});
+  const gaugeScore=Math.round(scoreSum/scoreW);
+  let h=`<div class="glass-card">
+    ${gaugeSVG(gaugeScore)}
+    <div class="summary-grid">
+      <div class="sum-cell"><div class="v">${Math.round(tot.calories)}</div><div class="l">kcal gesamt</div></div>
+      <div class="sum-cell"><div class="v">${tot.protein.toFixed(1)}g</div><div class="l">Protein</div></div>
+      <div class="sum-cell"><div class="v">${tot.fat.toFixed(1)}g</div><div class="l">Fett</div></div>
+      <div class="sum-cell"><div class="v">${tot.sugar.toFixed(1)}g</div><div class="l">Zucker</div></div>
+    </div>
+    <div class="row-between" style="margin-top:14px;"><span style="color:var(--txt-dim);font-size:14px;">Geschätzter Preis</span><span class="price" style="font-size:16px;">€${priceMin.toFixed(2)}–${priceMax.toFixed(2)}</span></div>
+  </div>`;
+
+  h+=`<div class="seg" id="cart-sort">
+    <button class="on" onclick="sortCart('default',this)">Standard</button>
+    <button onclick="sortCart('kcal',this)">Kalorien</button>
+    <button onclick="sortCart('nutri',this)">Nutri</button>
+    <button onclick="sortCart('price',this)">Preis</button>
+  </div>`;
+  h+=`<div id="cart-items">${cartItems(items,cartSortMode)}</div>`;
+  h+=`<div style="display:flex;gap:10px;margin:8px 0 20px;">
+    <button class="btn ghost" onclick="shareCart()" style="flex:1;">📤 Teilen</button>
+    <button class="btn" onclick="saveShopping()" style="flex:1;">💾 Speichern</button>
+  </div>`;
+  b.innerHTML=h;
+  setTimeout(()=>animateNeedle(gaugeScore),60);
+}
+let cartSortMode="default";
+function cartItems(items,mode){
+  let arr=[...items];
+  if(mode==="kcal")arr.sort((a,b)=>b.p.nutrients.calories-a.p.nutrients.calories);
+  else if(mode==="nutri")arr.sort((a,b)=>nutriToNum(b.p.nutriScore)-nutriToNum(a.p.nutriScore));
+  else if(mode==="price")arr.sort((a,b)=>a.p.priceRange.min-b.p.priceRange.min);
+  return arr.map(({p,q})=>`<div class="glass-card cart-item">
+    <div class="prod-emo" style="width:46px;height:46px;font-size:30px;">${p.image}</div>
+    <div style="flex:1;min-width:0;">
+      <div class="prod-name" style="font-size:14px;">${p.name}</div>
+      <div style="font-size:11px;color:var(--txt-faint);margin-top:1px;">${p.brand}</div>
+      <div style="font-size:11px;color:var(--txt-dim);margin-top:2px;">${p.nutrients.calories*q} kcal · €${(p.priceRange.min*q).toFixed(2)}</div>
+      <div class="markets" style="margin:4px 0 0;">${marketBadges(p.markets.slice(0,5))}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+      <span class="nutri ${nutriClass(p.nutriScore)}" style="height:22px;min-width:28px;font-size:12px;">${p.nutriScore}</span>
+      <div class="qty"><button onclick="changeQty('${p.id}',-1)">−</button><span class="n">${q}</span><button onclick="changeQty('${p.id}',1)">+</button></div>
+    </div>
+  </div>`).join("");
+}
+function sortCart(mode,btn){cartSortMode=mode;document.querySelectorAll("#cart-sort button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");renderCart();}
+function changeQty(id,d){
+  state.user.data.cart[id]=Math.max(0,(state.user.data.cart[id]||0)+d);
+  if(state.user.data.cart[id]===0)delete state.user.data.cart[id];
+  saveUser();renderCart();
+}
+/* Half-circle gauge SVG */
+function gaugeSVG(score){
+  return `<div class="gauge-wrap">
+    <svg viewBox="0 0 220 130" width="100%" style="max-width:240px;">
+      <defs>
+        <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#FF453A"/><stop offset="30%" stop-color="#FF9F0A"/>
+          <stop offset="55%" stop-color="#FFD60A"/><stop offset="78%" stop-color="#7bc043"/>
+          <stop offset="100%" stop-color="#30D158"/>
+        </linearGradient>
+      </defs>
+      <path d="M 18 112 A 92 92 0 0 1 202 112" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="16" stroke-linecap="round"/>
+      <path d="M 18 112 A 92 92 0 0 1 202 112" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round"/>
+      <line id="gauge-needle" x1="110" y1="112" x2="30" y2="112" stroke="#fff" stroke-width="4" stroke-linecap="round" transform="rotate(0 110 112)" style="transition:transform 1s cubic-bezier(0.34,1.56,0.64,1);filter:drop-shadow(0 0 4px rgba(255,255,255,0.6))"/>
+      <circle cx="110" cy="112" r="9" fill="#fff"/>
+      <circle cx="110" cy="112" r="5" fill="${gaugeColor(score)}"/>
+    </svg>
+    <div class="gauge-score" style="color:${gaugeColor(score)}">${score}/100</div>
+    <div class="gauge-cap">Gesamt-Nutri-Score: <b style="color:${gaugeColor(score)}">${numToNutri(score)}</b> · ${gaugeLabel(score)}</div>
+  </div>`;
+}
+function gaugeColor(s){if(s>=80)return"#30D158";if(s>=60)return"#7bc043";if(s>=45)return"#FFD60A";if(s>=28)return"#FF9F0A";return"#FF453A";}
+function gaugeLabel(s){if(s>=80)return"sehr gesund";if(s>=60)return"gesund";if(s>=45)return"ausgewogen";if(s>=28)return"eher ungesund";return"ungesund";}
+function animateNeedle(score){
+  const needle=document.getElementById("gauge-needle");
+  if(!needle)return;
+  const deg=(score/100)*180; // 0 -> pointing left, 180 -> right
+  needle.setAttribute("transform",`rotate(${deg} 110 112)`);
+}
+function saveShopping(){
+  const cart=state.user.data.cart;const ids=Object.keys(cart).filter(id=>cart[id]>0);
+  if(!ids.length)return;
+  const items=ids.map(id=>({id,q:cart[id]}));
+  let tot=0,score=0,w=0;
+  items.forEach(({id,q})=>{const p=DB.find(x=>x.id===id);if(p){tot+=p.nutrients.calories*q;score+=nutriToNum(p.nutriScore)*q;w+=q;}});
+  state.user.data.history.unshift({date:new Date().toISOString(),items,totalKcal:Math.round(tot),score:Math.round(score/w),count:w});
+  state.user.data.cart={};
+  saveUser();
+  toast("💾 Einkauf gespeichert!");
+  renderCart();
+}
+function shareCart(){
+  const cart=state.user.data.cart;const ids=Object.keys(cart).filter(id=>cart[id]>0);
+  if(!ids.length){toast("Korb ist leer");return;}
+  let txt="🛒 Meine SnackIQ Einkaufsliste:\n\n";let tot=0;
+  ids.forEach(id=>{const p=DB.find(x=>x.id===id);if(p){txt+=`• ${cart[id]}× ${p.name} (${p.nutriScore}) – ${p.nutrients.calories*cart[id]} kcal\n`;tot+=p.nutrients.calories*cart[id];}});
+  txt+=`\n🔥 Gesamt: ${Math.round(tot)} kcal\n📱 erstellt mit SnackIQ`;
+  if(navigator.share){navigator.share({title:"SnackIQ Einkaufsliste",text:txt}).catch(()=>{});}
+  else{navigator.clipboard?.writeText(txt);toast("📋 In Zwischenablage kopiert");}
+}
+
+/* ============================================================
+   STATS
+   ============================================================ */
+function computeWrapped(){
+  const hist=state.user.data.history;
+  const counts={},catCount={},tasteCount={},marketCount={};
+  let totalSnacks=0,totalKcal=0,totalProtein=0,totalSugar=0,totalPrice=0;
+  hist.forEach(r=>r.items.forEach(({id,q})=>{
+    const p=DB.find(x=>x.id===id);if(!p)return;
+    counts[id]=(counts[id]||0)+q;totalSnacks+=q;
+    totalKcal+=p.nutrients.calories*q;totalProtein+=p.nutrients.protein*q;totalSugar+=p.nutrients.sugar*q;
+    totalPrice+=((p.priceRange.min+p.priceRange.max)/2)*q;
+    p.category.forEach(c=>catCount[c]=(catCount[c]||0)+q);
+    p.taste.forEach(t=>tasteCount[t]=(tasteCount[t]||0)+q);
+    p.markets.forEach(m=>marketCount[m]=(marketCount[m]||0)+q);
+  }));
+  const topSnacks=Object.entries(counts).map(([id,q])=>({p:DB.find(x=>x.id===id),q})).filter(x=>x.p).sort((a,b)=>b.q-a.q);
+  const topCat=Object.entries(catCount).sort((a,b)=>b[1]-a[1])[0];
+  const topTaste=Object.entries(tasteCount).sort((a,b)=>b[1]-a[1])[0];
+  const topMarket=Object.entries(marketCount).sort((a,b)=>b[1]-a[1])[0];
+  const avgScore=hist.length?Math.round(hist.reduce((a,h)=>a+h.score,0)/hist.length):50;
+  const best=hist.slice().sort((a,b)=>b.score-a.score)[0];
+  const avgProtPer=totalSnacks?totalProtein/totalSnacks:0;
+  // personality
+  let pers,persEmo,persGrad;
+  if(avgProtPer>8){pers="Der Protein-Profi";persEmo="💪";persGrad="linear-gradient(135deg,#0A84FF,#5E5CE6)";}
+  else if(avgScore>=72){pers="Der Gesundheits-Guru";persEmo="🥗";persGrad="linear-gradient(135deg,#30D158,#0A84FF)";}
+  else if(topTaste&&/schokoladig|süß/.test(topTaste[0])){pers="Die Naschkatze";persEmo="🍫";persGrad="linear-gradient(135deg,#BF5AF2,#FF375F)";}
+  else if(topTaste&&/salzig|herzhaft/.test(topTaste[0])){pers="Der Knabber-König";persEmo="🧂";persGrad="linear-gradient(135deg,#FF9F0A,#FF375F)";}
+  else {pers="Der Allrounder";persEmo="🎯";persGrad="linear-gradient(135deg,#5E5CE6,#64D2FF)";}
+  return {hist,totalSnacks,totalKcal:Math.round(totalKcal),totalProtein:Math.round(totalProtein),totalSugar:Math.round(totalSugar),totalPrice,topSnacks,topCat,topTaste,topMarket,avgScore,best,pers,persEmo,persGrad};
+}
+const CAT_LABELS={obst:"Obst & Gemüse",gemuese:"Gemüse",nuesse:"Nüsse & Samen",snacks:"Snacks & Chips",milch:"Milchprodukte",suesswaren:"Süßwaren",gebaeck:"Brot & Gebäck",protein:"Proteinsnacks",getraenke:"Getränke",frische:"Frischesnacks",salzig:"Salziges",pikant:"Pikantes"};
+const MARKET_LABELS={billa:"BILLA",spar:"SPAR",hofer:"HOFER",lidl:"LIDL",penny:"PENNY",interspar:"INTERSPAR",merkur:"MERKUR",mpreis:"MPREIS",aldi:"ALDI",dm:"dm",rewe:"REWE"};
+function renderStats(){
+  const b=document.getElementById("stats-body");
+  const hist=state.user.data.history;
+  const favCount=state.user.data.favorites.length;
+  if(!hist.length){
+    b.innerHTML=`<div class="empty"><div class="e">📈</div><b style="color:var(--txt);font-size:17px;">Dein Wrapped wartet</b><br>Speichere deinen ersten Einkauf,<br>um deine persönlichen Snack-Insights zu sehen.
+    ${favCount?`<br><br>Du hast schon <b style="color:var(--accent)">${favCount}</b> Favoriten ❤️`:""}
+    <br><br><button class="btn sm" style="display:inline-flex" onclick="startWizard()">Snacks finden</button></div>`;
+    return;
+  }
+  const w=computeWrapped();
+  const premium=isPremium();
+  // ---- individual cards ----
+  const heroCard=`<div class="wrap-card wrap-hero">
+    <div class="wl">SnackIQ Wrapped</div>
+    <div><div class="wbig">${new Date().getFullYear()}</div><div class="wsub">${w.totalSnacks} Snacks · ${w.hist.length} Einkäufe</div></div>
+    <div class="wrap-shine">✦</div></div>`;
+  const persCard=`<div class="wrap-card" style="background:${w.persGrad}">
+    <div class="wl">Dein Snack-Typ</div><div style="font-size:52px;line-height:1">${w.persEmo}</div>
+    <div><div class="wbig" style="font-size:34px">${w.pers}</div></div></div>`;
+  const topSnackCard=w.topSnacks.length?`<div class="wrap-card" style="background:linear-gradient(135deg,#0A84FF,#64D2FF)">
+      <div class="wl">Dein Lieblings-Snack</div>
+      <div style="display:flex;align-items:center;gap:14px;margin:6px 0">
+        <div style="font-size:50px">${w.topSnacks[0].p.image}</div>
+        <div><div style="font-size:24px;font-weight:900;line-height:1.1">${w.topSnacks[0].p.name}</div><div class="wsub">${w.topSnacks[0].q}× gewählt · ${w.topSnacks[0].p.brand}</div></div>
+      </div>
+      ${w.topSnacks.slice(1,4).map((x,i)=>`<div class="wrap-rank"><span class="wr-n">${i+2}</span><span>${x.p.image} ${x.p.name}</span><span class="wr-q">${x.q}×</span></div>`).join("")}
+    </div>`:"";
+  const topCatCard=w.topCat?`<div class="wrap-card" style="background:linear-gradient(135deg,#30D158,#0A84FF)">
+      <div class="wl">Top-Kategorie</div><div><div class="wbig" style="font-size:38px">${CAT_LABELS[w.topCat[0]]||cap(w.topCat[0])}</div><div class="wsub">${w.topCat[1]}× in deinem Korb</div></div></div>`:"";
+  const nutriCard=`<div class="wrap-card" style="background:linear-gradient(135deg,#5E5CE6,#BF5AF2)">
+    <div class="wl">Dein Ø Nutri-Score</div>
+    <div style="display:flex;align-items:center;gap:18px">
+      <div class="wbig" style="font-size:72px">${numToNutri(w.avgScore)}</div>
+      <div class="wsub" style="font-size:16px">${gaugeLabel(w.avgScore)}<br><span style="opacity:0.8">${w.avgScore}/100 Punkte</span></div>
+    </div></div>`;
+  const splitCard=`<div class="wrap-split">
+    <div class="wrap-card" style="background:linear-gradient(135deg,#FF9F0A,#FF375F)"><div class="wl">Kalorien</div><div class="wbig" style="font-size:40px">${(w.totalKcal/1000).toFixed(1)}k</div><div class="wsub">insgesamt getrackt</div></div>
+    <div class="wrap-card" style="background:linear-gradient(135deg,#0A84FF,#5E5CE6)"><div class="wl">Protein</div><div class="wbig" style="font-size:40px">${w.totalProtein}g</div><div class="wsub">Muskelfutter 💪</div></div></div>`;
+  const marketCard=w.topMarket?`<div class="wrap-card" style="background:linear-gradient(135deg,#FF375F,#BF5AF2)">
+      <div class="wl">Dein Supermarkt</div><div><div class="wbig" style="font-size:38px">${MARKET_LABELS[w.topMarket[0]]||w.topMarket[0]}</div><div class="wsub">am häufigsten verfügbar · ~€${w.totalPrice.toFixed(2)} Gesamtwert</div></div></div>`:"";
+  const recent=hist.slice(0,8).reverse();
+  const trendCard=`<div class="glass-card" style="margin-top:6px;"><div class="sec-title" style="margin:0 0 6px;">Nutri-Score Verlauf</div>
+    <div class="bar-chart">${recent.map(r=>`<div class="bar" style="height:${Math.max(8,r.score)}%;background:linear-gradient(180deg,${gaugeColor(r.score)},rgba(255,255,255,0.04))"><span>${new Date(r.date).getDate()}.${new Date(r.date).getMonth()+1}</span></div>`).join("")}</div></div>`;
+  const historyHTML=`<div class="sec-title">Einkaufs-Verlauf</div>`+hist.map((r,idx)=>`<div class="glass-card" style="padding:14px;">
+      <div class="row-between"><span style="font-weight:700;">${new Date(r.date).toLocaleDateString("de-AT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span><span class="nutri ${nutriClass(numToNutri(r.score))}" style="height:22px;">${numToNutri(r.score)}</span></div>
+      <div style="font-size:13px;color:var(--txt-dim);margin-top:6px;">${r.count} Artikel · ${r.totalKcal} kcal</div>
+      <div style="font-size:18px;margin-top:6px;">${r.items.map(it=>{const p=DB.find(x=>x.id===it.id);return p?p.image:"";}).join(" ")}</div>
+      <button class="btn ghost sm" style="margin-top:10px;" onclick="reloadShopping(${idx})">🔁 Erneut in Korb</button>
+    </div>`).join("");
+
+  if(premium){
+    b.innerHTML=`<div class="wrapped">${heroCard}${persCard}${topSnackCard}${topCatCard}${nutriCard}${splitCard}${marketCard}
+      <button class="btn" onclick="shareWrapped()" style="margin:4px 0 6px">📤 Wrapped teilen</button></div>${trendCard}${historyHTML}`;
+  }else{
+    // Free: only the Nutri-Score is visible; everything else is blurred behind a Plus paywall
+    b.innerHTML=`<div class="plan-pill free">Free · Nutri-Score sichtbar</div>
+      <div class="wrapped">${nutriCard}</div>
+      <div class="locked-zone">
+        <div class="locked-blur"><div class="wrapped">${heroCard}${persCard}${topSnackCard}${topCatCard}${splitCard}${marketCard}</div>${trendCard}</div>
+        <div class="lock-cta">
+          <div class="lock-ic">🔒</div>
+          <div class="lock-t">Dein volles Wrapped</div>
+          <div class="lock-d">Snack-Typ, Lieblings-Snack, Kalorien, Protein & mehr – mit SnackIQ Plus.</div>
+          <button class="btn" onclick="showPaywall()" style="max-width:240px">✨ Mit Plus freischalten</button>
+        </div>
+      </div>`;
+  }
+}
+function shareWrapped(){
+  const w=computeWrapped();
+  let txt=`🎁 Mein SnackIQ Wrapped ${new Date().getFullYear()}\n\n`;
+  txt+=`🏆 Snack-Typ: ${w.pers} ${w.persEmo}\n`;
+  txt+=`🍿 ${w.totalSnacks} Snacks in ${w.hist.length} Einkäufen\n`;
+  if(w.topSnacks[0])txt+=`⭐ Lieblings-Snack: ${w.topSnacks[0].p.name} (${w.topSnacks[0].q}×)\n`;
+  if(w.topCat)txt+=`📦 Top-Kategorie: ${CAT_LABELS[w.topCat[0]]||w.topCat[0]}\n`;
+  txt+=`💚 Ø Nutri-Score: ${numToNutri(w.avgScore)} (${gaugeLabel(w.avgScore)})\n`;
+  txt+=`💪 ${w.totalProtein}g Protein · 🔥 ${w.totalKcal} kcal getrackt\n\n📱 erstellt mit SnackIQ`;
+  if(navigator.share){navigator.share({title:"Mein SnackIQ Wrapped",text:txt}).catch(()=>{});}
+  else{navigator.clipboard?.writeText(txt);toast("📋 Wrapped kopiert");}
+}
+function reloadShopping(idx){
+  const r=state.user.data.history[idx];
+  r.items.forEach(({id,q})=>{state.user.data.cart[id]=(state.user.data.cart[id]||0)+q;});
+  saveUser();toast("🛒 In Warenkorb geladen");go("scr-cart");
+}
+
+/* ============================================================
+   FAVORITES
+   ============================================================ */
+function openFavs(){go("scr-favs");}
+function renderFavs(){
+  const b=document.getElementById("favs-body");
+  const favs=state.user.data.favorites.map(id=>DB.find(x=>x.id===id)).filter(Boolean);
+  if(!favs.length){b.innerHTML=`<div class="empty"><div class="e">❤️</div>Noch keine Favoriten.<br>Tippe das Herz bei einem Snack.</div>`;return;}
+  b.innerHTML=`<div class="fav-grid">`+favs.map(p=>productCard(p,null)).join("")+`</div>`;
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+const ALL_MARKETS=[["billa","BILLA"],["spar","SPAR"],["hofer","HOFER"],["lidl","LIDL"],["penny","PENNY"],["interspar","INTERSPAR"],["merkur","MERKUR"],["mpreis","MPREIS"],["dm","dm"]];
+function renderProfile(){
+  const b=document.getElementById("profile-body");
+  const pr=state.user.data.profile;
+  const hasKey=!!store.get(LS.apikey);
+  b.innerHTML=`
+  <div class="glass-card profile-head">
+    <div class="pav">${state.user.avatar}</div>
+    <h2>${state.user.name} <span class="plan-pill ${isPremium()?'plus':'free'}">${isPremium()?'✨ Plus':'Free'}</span></h2>
+    <p>${state.user.email}</p>
+    <div class="profile-stats-row">
+      <div><b>${state.user.data.history.length}</b><span>Einkäufe</span></div>
+      <div><b>${state.user.data.favorites.length}</b><span>Favoriten</span></div>
+      <div><b>${ACCENTS[state.accent].label}</b><span>Theme</span></div>
+    </div>
+  </div>
+
+  ${isPremium()?`
+  <div class="glass-card plus-card active">
+    <div class="row-between"><div><div style="font-size:18px;font-weight:800;">✨ SnackIQ Plus</div><div style="font-size:13px;color:var(--txt-dim);margin-top:2px;">Aktiv · alle Vorteile freigeschaltet</div></div><div style="font-size:30px;">👑</div></div>
+    <button class="btn ghost sm" style="margin-top:12px;width:100%;" onclick="downgradePlan()">Auf Free zurückstufen</button>
+  </div>`:`
+  <div class="glass-card plus-card">
+    <div class="row-between"><div><div style="font-size:18px;font-weight:800;">✨ SnackIQ Plus</div><div style="font-size:13px;color:var(--txt-dim);margin-top:2px;">${PLUS_PRICE} / Monat · alle Limits weg</div></div><div style="font-size:30px;">🔓</div></div>
+    <div class="usage-bar"><div class="usage-fill" style="width:${(weeklyAddCount()/FREE_WEEKLY_LIMIT*100)}%"></div></div>
+    <div style="font-size:12px;color:var(--txt-dim);margin-bottom:12px;">${weeklyAddCount()} / ${FREE_WEEKLY_LIMIT} Produkte diese Woche · noch <b style="color:var(--accent)">${weeklyRemaining()}</b> frei</div>
+    <button class="btn" style="width:100%;" onclick="showPaywall()">Jetzt upgraden – ${PLUS_PRICE}</button>
+  </div>`}
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 12px;">👤 Account</div>
+    <div class="field"><label>Anzeigename</label><input type="text" id="ac-name" value="${state.user.name.replace(/"/g,'&quot;')}"></div>
+    <label class="set-label">Avatar</label>
+    <div class="avatar-pick" id="ac-avatars" style="flex-wrap:wrap;">
+      ${AVATARS.filter((a,i)=>AVATARS.indexOf(a)===i).map(a=>`<div class="av ${state.user.avatar===a?'on':''}" onclick="pickAccountAvatar('${a}')">${a}</div>`).join("")}
+    </div>
+    <button class="btn" style="margin-top:6px;" onclick="saveAccount()">Account speichern</button>
+    <div class="list-row" style="margin-top:8px;border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;" onclick="deleteAccount()"><span class="rl"><span class="ri">⚠️</span> <span style="color:var(--red);font-weight:600">Account löschen</span></span><span style="color:var(--txt-faint)">›</span></div>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 12px;">🎨 Darstellung</div>
+    <label class="set-label">Akzentfarbe ${isPremium()?'':'<span style="color:var(--txt-faint);font-weight:400">· 2 gratis, Rest mit Plus</span>'}</label>
+    <div class="accent-row">
+      ${Object.entries(ACCENTS).map(([k,v],i)=>{const locked=!isPremium()&&i>1;return `<button class="accent-dot ${state.accent===k?'on':''} ${locked?'locked':''}" style="background:linear-gradient(135deg,${v.a},${v.b})" title="${v.label}" onclick="${locked?`showPaywall('Mehr Themes mit SnackIQ Plus.')`:`applyAccent('${k}');renderProfile();updateTabbar()`}">${locked?'<span class="ad-lock">🔒</span>':''}</button>`;}).join("")}
+    </div>
+    <div class="toggle-row" style="margin-top:6px;"><span>Animationen reduzieren</span><div class="switch ${pr.reduceMotion?'on':''}" onclick="toggleSetting('reduceMotion')"></div></div>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 12px;">🎯 Ernährungsziele</div>
+    <div class="field"><label>Ziel-Kalorien / Tag</label><input type="number" id="pr-kcal" value="${pr.goalKcal}"></div>
+    <div class="field"><label>Protein-Ziel / Tag (g)</label><input type="number" id="pr-prot" value="${pr.goalProtein}"></div>
+    <div class="field"><label>Lieblingsgeschmack</label>
+      <select id="pr-taste">${["","süß","salzig","pikant","sauer","schokoladig","herzhaft","cremig"].map(t=>`<option value="${t}" ${pr.favTaste===t?"selected":""}>${t?cap(t):"– keiner –"}</option>`).join("")}</select>
+    </div>
+    <div class="field"><label>Max. Preis pro Snack (€) — 0 = egal</label><input type="number" step="0.1" id="pr-maxprice" value="${pr.maxPrice}"></div>
+    <button class="btn" style="margin-top:10px;" onclick="saveProfile()">Ziele speichern</button>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 10px;">🥗 Ernährungsweise</div>
+    <label class="set-label">Standard-Einschränkungen (in Suche vorausgewählt)</label>
+    <div class="chips" style="margin-bottom:8px;">
+      ${["Vegan","Vegetarisch","Glutenfrei","Laktosefrei","Zuckerfrei","Bio","Keine Nüsse","Ohne Palmöl"].map(a=>`<div class="chip ${pr.defaultRestrictions.includes(a)?'on':''}" onclick="toggleArr(state.user.data.profile.defaultRestrictions,'${a}');this.classList.toggle('on');saveUser()">${a}</div>`).join("")}
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 10px;">🛒 Bevorzugte Supermärkte</div>
+    <div class="chips">
+      ${ALL_MARKETS.map(([k,n])=>`<div class="chip ${pr.prefMarkets.includes(k)?'on':''}" onclick="toggleArr(state.user.data.profile.prefMarkets,'${k}');this.classList.toggle('on');saveUser()">${n}</div>`).join("")}
+    </div>
+    <div class="kbd-hint" style="text-align:left;padding:8px 2px 0;">Snacks in deinen Märkten bekommen in der Suche einen kleinen Bonus.</div>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 8px;">🤖 KI-Berater</div>
+    <div class="field"><label>Anthropic API-Key (für Chat) ${hasKey?'<span style="color:var(--green)">✓ gespeichert</span>':''}</label>
+      <input type="password" id="pr-apikey" placeholder="sk-ant-..." value="">
+      <div class="kbd-hint" style="text-align:left;padding:6px 2px 0;">Optional. Ohne Key antwortet der Coach mit einer lokalen Wissensbasis.</div>
+    </div>
+    <button class="btn ghost sm" onclick="saveApiKey()">Key speichern</button>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 4px;">💾 Daten</div>
+    <div class="list-row" onclick="exportData()"><span class="rl"><span class="ri">📤</span> Daten exportieren (.json)</span><span style="color:var(--txt-dim)">›</span></div>
+    <div class="list-row" onclick="document.getElementById('import-file').click()"><span class="rl"><span class="ri">📥</span> Daten importieren</span><span style="color:var(--txt-dim)">›</span></div>
+    <div class="list-row" onclick="openFavs()"><span class="rl"><span class="ri">❤️</span> Favoriten</span><span style="color:var(--txt-dim)">${state.user.data.favorites.length} ›</span></div>
+    <div class="list-row" onclick="go('scr-stats')"><span class="rl"><span class="ri">📊</span> Dein Wrapped</span><span style="color:var(--txt-dim)">›</span></div>
+    <div class="list-row" onclick="resetData()"><span class="rl"><span class="ri">🗑️</span> Alle Daten zurücksetzen</span><span style="color:var(--txt-dim)">›</span></div>
+    <input type="file" id="import-file" accept="application/json" class="hidden" onchange="importData(event)">
+  </div>
+
+  <div class="glass-card" style="text-align:center;">
+    <div style="font-size:13px;color:var(--txt-dim);line-height:1.6;">SnackIQ · ${DB.length} Produkte · v2.0<br>Daten werden lokal auf deinem Gerät gespeichert.</div>
+  </div>
+
+  <button class="btn danger" style="margin-bottom:20px;" onclick="logout()">Abmelden</button>
+  `;
+}
+function pickAccountAvatar(a){
+  state._pendingAvatar=a;
+  document.querySelectorAll("#ac-avatars .av").forEach(el=>el.classList.toggle("on",el.textContent===a));
+}
+function saveAccount(){
+  const newName=(document.getElementById("ac-name").value||"").trim();
+  if(!newName){toast("⚠️ Name darf nicht leer sein");return;}
+  state.user.name=newName;
+  if(state._pendingAvatar){state.user.avatar=state._pendingAvatar;state._pendingAvatar=null;}
+  // persist under the users store (keyed by email)
+  const users=loadUsers();
+  if(users[state.user.email]){users[state.user.email].name=state.user.name;users[state.user.email].avatar=state.user.avatar;saveUsers(users);}
+  saveUser();
+  toast("✅ Account aktualisiert");renderProfile();
+}
+function deleteAccount(){
+  if(!confirm("Account wirklich endgültig löschen? Alle deine Daten (Einkäufe, Favoriten, Stats) gehen verloren."))return;
+  if(!confirm("Bist du ganz sicher? Das kann NICHT rückgängig gemacht werden."))return;
+  const users=loadUsers();
+  delete users[state.user.email];
+  saveUsers(users);
+  store.remove(LS.session);
+  state.user=null;
+  toast("Account gelöscht");
+  setAuthMode("register");
+  go("scr-auth");
+  document.getElementById("tabbar").style.display="none";
+}
+function downgradePlan(){
+  if(!confirm("SnackIQ Plus deaktivieren und auf Free zurückstufen?"))return;
+  state.user.premium=false;saveUser();toast("Auf Free zurückgestuft");renderProfile();
+}
+function toggleSetting(k){
+  state.user.data.profile[k]=!state.user.data.profile[k];
+  saveUser();
+  document.body.classList.toggle("reduce-motion",state.user.data.profile.reduceMotion);
+  renderProfile();
+}
+function saveProfile(){
+  const pr=state.user.data.profile;
+  pr.goalKcal=+document.getElementById("pr-kcal").value||2000;
+  pr.goalProtein=+document.getElementById("pr-prot").value||60;
+  pr.favTaste=document.getElementById("pr-taste").value;
+  pr.maxPrice=+document.getElementById("pr-maxprice").value||0;
+  saveUser();toast("✅ Gespeichert");
+}
+function exportData(){
+  if(!isPremium()){showPaywall("Daten-Export ist ein SnackIQ Plus Vorteil.");return;}
+  const blob=new Blob([JSON.stringify({user:state.user.name,email:state.user.email,exported:new Date().toISOString(),data:state.user.data},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="snackiq-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  toast("📤 Backup heruntergeladen");
+}
+function importData(ev){
+  const file=ev.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const obj=JSON.parse(reader.result);
+      const data=obj.data||obj;
+      state.user.data={...defaultUserData(),...data};
+      saveUser();toast("📥 Daten importiert");renderProfile();
+    }catch(e){toast("⚠️ Ungültige Datei");}
+  };
+  reader.readAsText(file);
+}
+function saveApiKey(){
+  const k=document.getElementById("pr-apikey").value.trim();
+  if(k){store.set(LS.apikey,k);toast("🔑 API-Key gespeichert");}
+  else{store.remove(LS.apikey);toast("Key entfernt");}
+  renderProfile();
+}
+function resetData(){
+  if(!confirm("Wirklich alle Einkäufe, Favoriten & Stats löschen?"))return;
+  state.user.data=defaultUserData();saveUser();toast("Daten zurückgesetzt");renderProfile();
+}
+
+/* ============================================================
+   CHAT (Claude API + local fallback)
+   ============================================================ */
+const SYSTEM_PROMPT=`Du bist der SnackIQ Snack-Coach, ein freundlicher, kompetenter Ernährungsberater für Snacks aus österreichischen und deutschen Supermärkten (BILLA, SPAR, REWE, PENNY, HOFER/ALDI, LIDL, INTERSPAR, MERKUR).
+
+Deine Aufgabe: Empfiehl passende Snacks, erkläre Nährwerte und Nutri-Scores, gib praktische, alltagstaugliche Tipps. Antworte auf Deutsch, locker und motivierend, aber faktenbasiert. Halte Antworten kompakt (2-5 Sätze, ggf. Bullet-Points). Nenne konkrete Produkte mit ungefähren Nährwerten und Supermärkten, wenn passend. Frage nach, wenn dir Infos fehlen (Kalorienziel, Geschmack, Allergien).`;
+
+const SUGGESTIONS=["Gesunder Snack unter 150 kcal?","Viel Protein, wenig Zucker?","Was passt zum Fernsehabend?","Veganer Snack bei HOFER?"];
+function renderChat(){
+  const sc=document.getElementById("chat-scroll");
+  const chat=state.user.data.chat;
+  if(!chat.length){
+    chat.push({role:"assistant",content:`Hi ${state.user.name.split(" ")[0]}! 👋 Ich bin dein Snack-Coach. Frag mich nach gesunden Snacks, Protein-Tipps oder was zu deinem Einkauf passt!`});
+    saveUser();
+  }
+  sc.innerHTML=chat.map(m=>`<div class="bub ${m.role==='user'?'me':'ai'}">${escapeHtml(m.content)}</div>`).join("");
+  const sg=document.getElementById("chat-suggest");
+  sg.innerHTML=SUGGESTIONS.map(s=>`<div class="s" onclick="document.getElementById('chat-in').value='${s}';sendChat()">${s}</div>`).join("");
+  sc.scrollTop=sc.scrollHeight;
+}
+function escapeHtml(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+async function sendChat(){
+  const inp=document.getElementById("chat-in");
+  const text=inp.value.trim();if(!text)return;
+  inp.value="";inp.style.height="auto";
+  const chat=state.user.data.chat;
+  chat.push({role:"user",content:text});saveUser();
+  const sc=document.getElementById("chat-scroll");
+  renderChat();
+  // typing indicator
+  const typing=document.createElement("div");typing.className="typing";typing.innerHTML="<span></span><span></span><span></span>";typing.id="typing";
+  sc.appendChild(typing);sc.scrollTop=sc.scrollHeight;
+  let reply;
+  const key=store.get(LS.apikey);
+  if(key){
+    try{reply=await callClaude(key,chat);}
+    catch(e){reply="⚠️ API-Fehler: "+(e.message||e)+"\n\n(Du kannst den Key im Profil prüfen. Hier eine lokale Antwort:)\n\n"+localAnswer(text);}
+  }else{
+    await new Promise(r=>setTimeout(r,700));
+    reply=localAnswer(text);
+  }
+  document.getElementById("typing")?.remove();
+  chat.push({role:"assistant",content:reply});saveUser();
+  renderChat();
+}
+async function callClaude(key,chat){
+  const messages=chat.filter(m=>m.role==="user"||m.role==="assistant").map(m=>({role:m.role,content:m.content}));
+  const res=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{
+      "content-type":"application/json",
+      "x-api-key":key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body:JSON.stringify({
+      model:"claude-sonnet-4-6",
+      max_tokens:600,
+      system:SYSTEM_PROMPT,
+      messages
+    })
+  });
+  if(!res.ok){const t=await res.text();throw new Error(res.status+" "+t.slice(0,120));}
+  const data=await res.json();
+  return data.content.map(c=>c.text||"").join("").trim();
+}
+/* Local rule-based fallback "AI" */
+function localAnswer(q){
+  const ql=q.toLowerCase();
+  const find=(pred)=>DB.filter(pred).sort((a,b)=>nutriToNum(b.nutriScore)-nutriToNum(a.nutriScore));
+  const fmt=p=>`• ${p.name} (${p.brand}) – ${p.nutrients.calories} kcal, ${p.nutrients.protein}g Protein, Nutri-Score ${p.nutriScore}`;
+  let picks=[],intro="";
+  if(/protein|eiweiß|eiweiss|muskel/.test(ql)){intro="Hier sind proteinreiche Snacks 💪:";picks=find(p=>p.nutrients.protein>=10).slice(0,4);}
+  else if(/unter 150|leicht|wenig kalorien|kalorienarm|diät|abnehm/.test(ql)){intro="Leichte Snacks unter 150 kcal 🟢:";picks=find(p=>p.nutrients.calories<150).slice(0,4);}
+  else if(/vegan/.test(ql)){intro="Vegane Snacks 🌱:";picks=find(p=>p.tags.includes("vegan")).slice(0,4);}
+  else if(/zucker/.test(ql)){intro="Snacks mit wenig Zucker 🍬:";picks=find(p=>p.nutrients.sugar<=2).slice(0,4);}
+  else if(/schoko|süß|suess|naschen/.test(ql)){intro="Etwas Süßes 🍫 (in Maßen genießen!):";picks=find(p=>p.taste.includes("schokoladig")||p.taste.includes("süß")).slice(0,4);}
+  else if(/salz|chips|herzhaft|deftig/.test(ql)){intro="Herzhaft & salzig 🧂:";picks=find(p=>p.taste.includes("salzig")||p.taste.includes("herzhaft")).slice(0,4);}
+  else if(/fernseh|film|tv|abend|netflix/.test(ql)){intro="Perfekt für den Filmabend 🍿:";picks=find(p=>p.category.includes("snacks")).slice(0,4);}
+  else if(/hofer|aldi/.test(ql)){intro="Bei HOFER/ALDI erhältlich:";picks=find(p=>p.markets.includes("hofer")||p.markets.includes("aldi")).slice(0,4);}
+  else if(/gesund|empfehl|tipp|was soll/.test(ql)){intro="Meine gesunden Top-Empfehlungen 🍏:";picks=find(p=>nutriToNum(p.nutriScore)>=72).slice(0,4);}
+  if(!picks.length){
+    return "Gute Frage! Erzähl mir mehr: Suchst du etwas Gesundes, Süßes oder Herzhaftes? Wie viele Kalorien sollen es sein, und brauchst du viel Protein? 🤔\n\nTipp: Für die volle KI-Beratung kannst du im Profil einen Anthropic API-Key hinterlegen.";
+  }
+  return intro+"\n\n"+picks.map(fmt).join("\n")+"\n\nMöchtest du eines davon in den Warenkorb legen? Nutze dazu die Snack-Suche. 😊";
+}
+
+/* ============================================================
+   UTIL: toast, textarea auto, init
+   ============================================================ */
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),1800);
+}
+document.getElementById("chat-in").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,100)+"px";});
+document.getElementById("chat-in").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat();}});
+document.getElementById("auth-btn").addEventListener("click",doAuth);
+["in-email","in-pass"].forEach(id=>document.getElementById(id).addEventListener("keydown",e=>{if(e.key==="Enter")doAuth();}));
+window.addEventListener("resize",updateTabbar);
+
+function init(){
+  applyAccent(store.get(LS.accent)||"blau");
+  renderAvatarPick();
+  setAuthMode("login");
+  document.querySelector("#auth-switch span").onclick=()=>setAuthMode(state.authMode==="login"?"register":"login");
+  const sess=store.get(LS.session);
+  if(sess){
+    const users=loadUsers();
+    if(users[sess]){
+      state.user=users[sess];
+      migrateUser(state.user);
+      enterApp();
+      return;
+    }
+  }
+  go("scr-auth");
+  document.getElementById("tabbar").style.display="none";
+}
+init();
+</script>
+</body>
+</html>
