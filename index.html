@@ -443,6 +443,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 body.reduce-motion *{animation-duration:0.001s!important;transition-duration:0.05s!important;}
 body.reduce-motion .blob{display:none;}
 .accent-dot.locked{opacity:0.55;}
+.bg-row{display:flex;gap:10px;}
+.bg-swatch{width:42px;height:42px;border-radius:12px;border:2px solid transparent;transition:transform .2s var(--spring),border .2s;}
+.bg-swatch:active{transform:scale(0.9);}
+.bg-swatch.on{border-color:var(--accent);transform:scale(1.06);box-shadow:0 0 0 3px rgb(var(--accent-rgb) /0.18);}
 .accent-dot .ad-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;}
 
 /* ===== Free / Plus ===== */
@@ -486,6 +490,18 @@ body.reduce-motion .blob{display:none;}
 .paywall-code input.shake{animation:shake .45s;border-color:var(--red);}
 @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
 .paywall-foot{text-align:center;font-size:11px;color:var(--txt-faint);margin-top:14px;}
+/* ===== Tagesziel-Ringe / Tagebuch ===== */
+.rings{display:flex;gap:26px;justify-content:center;padding:6px 0 2px;}
+.ring{position:relative;display:flex;flex-direction:column;align-items:center;width:80px;}
+.ring-val{position:absolute;top:0;height:80px;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+.ring-val b{font-size:17px;font-weight:800;line-height:1;}
+.ring-val span{font-size:9px;color:var(--txt-dim);}
+.ring-label{font-size:11px;color:var(--txt-dim);font-weight:700;margin-top:5px;}
+.today-list{display:flex;flex-direction:column;gap:6px;margin-top:14px;}
+.today-item{display:flex;align-items:center;gap:10px;background:rgba(128,128,140,0.1);border-radius:12px;padding:8px 11px;}
+.today-x{margin-left:auto;width:24px;height:24px;border-radius:50%;background:rgba(128,128,140,0.18);color:var(--txt-dim);font-size:11px;flex-shrink:0;}
+.icon-btn.eat{background:rgb(var(--accent-rgb) /0.14);border-color:rgb(var(--accent-rgb) /0.3);font-size:16px;}
+.prod-actions{gap:7px;}
 </style>
 </head>
 <body>
@@ -532,9 +548,10 @@ body.reduce-motion .blob{display:none;}
       <div class="glass-card home-hero">
         <div class="big-emo">🍏</div>
         <h2>Finde deinen perfekten Snack</h2>
-        <p>KI-gestützte Empfehlungen aus 60+ Supermarkt-Produkten</p>
+        <p>KI-gestützte Empfehlungen aus 160+ Supermarkt-Produkten</p>
         <button class="btn" style="margin-top:16px;" onclick="startWizard()">🔍 Snack-Suche starten</button>
       </div>
+      <div id="home-today"></div>
       <div class="sec-title">Schnellzugriff</div>
       <div class="quick-grid">
         <div class="glass-card quick" onclick="go('scr-chat')"><div class="qe">🤖</div><div class="qt">KI-Berater</div><div class="qd">Frag den Snack-Coach</div></div>
@@ -636,31 +653,31 @@ body.reduce-motion .blob{display:none;}
    ============================================================ */
 const DB = [
   // ---- Gesunde Snacks: Obst & Gemüse ----
-  {id:"apfel",name:"Apfel (Gala)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:78,protein:0.4,carbs:18,fat:0.2,sugar:14,fiber:2.4,salt:0},weight:150,priceRange:{min:0.35,max:0.6},nutriScore:"A",ingredients:"Frischer Apfel.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🍎"},
-  {id:"banane",name:"Banane",brand:"Chiquita",category:["obst","frische"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:105,protein:1.3,carbs:23,fat:0.3,sugar:14,fiber:2.6,salt:0},weight:120,priceRange:{min:0.25,max:0.45},nutriScore:"A",ingredients:"Frische Banane.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍌"},
-  {id:"trauben",name:"Weintrauben kernlos",brand:"Frisch",category:["obst","frische"],taste:["süß"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:69,protein:0.7,carbs:17,fat:0.2,sugar:16,fiber:0.9,salt:0},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Frische Weintrauben.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍇"},
-  {id:"karotten",name:"Karotten-Sticks",brand:"Natur pur",category:["gemuese","frische"],taste:["süß","herzhaft"],markets:["billa","spar","hofer","penny"],nutrients:{calories:41,protein:0.9,carbs:8,fat:0.2,sugar:4.7,fiber:2.8,salt:0.1},weight:100,priceRange:{min:0.79,max:1.19},nutriScore:"A",ingredients:"Frische Karotten.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🥕"},
-  {id:"gurke",name:"Gurken-Sticks",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft"],markets:["billa","spar","lidl","penny"],nutrients:{calories:15,protein:0.7,carbs:2,fat:0.1,sugar:1.7,fiber:0.5,salt:0},weight:100,priceRange:{min:0.69,max:0.99},nutriScore:"A",ingredients:"Frische Salatgurke.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥒"},
-  {id:"cherrytomaten",name:"Cherrytomaten",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft","süß"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:18,protein:0.9,carbs:3.9,fat:0.2,sugar:2.6,fiber:1.2,salt:0},weight:100,priceRange:{min:0.99,max:1.79},nutriScore:"A",ingredients:"Frische Cherrytomaten.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍅"},
+  {id:"apfel",name:"Apfel Gala, Klasse I (lose, ~150g)",brand:"Frisch / regional",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:78,protein:0.4,carbs:18,fat:0.2,sugar:14,fiber:2.4,salt:0},weight:150,priceRange:{min:0.35,max:0.6},nutriScore:"A",ingredients:"Frischer Apfel.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🍎"},
+  {id:"banane",name:"Banane Chiquita Extra (lose, ~120g)",brand:"Chiquita",category:["obst","frische"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:105,protein:1.3,carbs:23,fat:0.3,sugar:14,fiber:2.6,salt:0},weight:120,priceRange:{min:0.25,max:0.45},nutriScore:"A",ingredients:"Frische Banane.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍌"},
+  {id:"trauben",name:"Weintrauben kernlos, hell (500g Schale)",brand:"Frisch",category:["obst","frische"],taste:["süß"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:69,protein:0.7,carbs:17,fat:0.2,sugar:16,fiber:0.9,salt:0},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Frische Weintrauben.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍇"},
+  {id:"karotten",name:"Karotten-Sticks geschält (250g Packung)",brand:"SPAR Natur*pur",category:["gemuese","frische"],taste:["süß","herzhaft"],markets:["billa","spar","hofer","penny"],nutrients:{calories:41,protein:0.9,carbs:8,fat:0.2,sugar:4.7,fiber:2.8,salt:0.1},weight:100,priceRange:{min:0.79,max:1.19},nutriScore:"A",ingredients:"Frische Karotten.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🥕"},
+  {id:"gurke",name:"Salatgurken-Sticks frisch (250g)",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft"],markets:["billa","spar","lidl","penny"],nutrients:{calories:15,protein:0.7,carbs:2,fat:0.1,sugar:1.7,fiber:0.5,salt:0},weight:100,priceRange:{min:0.69,max:0.99},nutriScore:"A",ingredients:"Frische Salatgurke.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥒"},
+  {id:"cherrytomaten",name:"Cherrytomaten rot (250g Schale)",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft","süß"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:18,protein:0.9,carbs:3.9,fat:0.2,sugar:2.6,fiber:1.2,salt:0},weight:100,priceRange:{min:0.99,max:1.79},nutriScore:"A",ingredients:"Frische Cherrytomaten.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍅"},
 
   // ---- Nüsse & Samen ----
   {id:"mandeln",name:"Mandeln natural 200g",brand:"Alnatura",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","dm"],nutrients:{calories:115,protein:4.3,carbs:1.2,fat:9.9,sugar:0.9,fiber:2.5,salt:0},weight:20,priceRange:{min:0.45,max:0.65},nutriScore:"B",ingredients:"Mandeln 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio","ohne-palmoel"],image:"🌰"},
-  {id:"walnuesse",name:"Walnusskerne",brand:"Seeberger",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","merkur","interspar"],nutrients:{calories:131,protein:3,carbs:1.4,fat:13,sugar:0.5,fiber:1.3,salt:0},weight:20,priceRange:{min:0.6,max:0.9},nutriScore:"C",ingredients:"Walnusskerne 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","ohne-palmoel"],image:"🌰"},
-  {id:"cashews",name:"Cashewkerne geröstet",brand:"Seeberger",category:["nuesse"],taste:["herzhaft","salzig","cremig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:113,protein:3.4,carbs:5.4,fat:8.8,sugar:1.1,fiber:0.6,salt:0.2},weight:20,priceRange:{min:0.7,max:1.1},nutriScore:"C",ingredients:"Cashewkerne, Sonnenblumenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
-  {id:"kuerbiskerne",name:"Kürbiskerne",brand:"Estyria",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","hofer","interspar"],nutrients:{calories:112,protein:5.9,carbs:1,fat:9.5,sugar:0.3,fiber:1.3,salt:0},weight:20,priceRange:{min:0.5,max:0.8},nutriScore:"B",ingredients:"Steirische Kürbiskerne 100%.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🎃"},
+  {id:"walnuesse",name:"Seeberger Walnusskerne, 100g",brand:"Seeberger",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","merkur","interspar"],nutrients:{calories:131,protein:3,carbs:1.4,fat:13,sugar:0.5,fiber:1.3,salt:0},weight:20,priceRange:{min:0.6,max:0.9},nutriScore:"C",ingredients:"Walnusskerne 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","ohne-palmoel"],image:"🌰"},
+  {id:"cashews",name:"Seeberger Cashewkerne geröstet & gesalzen, 150g",brand:"Seeberger",category:["nuesse"],taste:["herzhaft","salzig","cremig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:113,protein:3.4,carbs:5.4,fat:8.8,sugar:1.1,fiber:0.6,salt:0.2},weight:20,priceRange:{min:0.7,max:1.1},nutriScore:"C",ingredients:"Cashewkerne, Sonnenblumenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+  {id:"kuerbiskerne",name:"Estyria Steirische Kürbiskerne, 100g",brand:"Estyria",category:["nuesse"],taste:["herzhaft"],markets:["billa","spar","hofer","interspar"],nutrients:{calories:112,protein:5.9,carbs:1,fat:9.5,sugar:0.3,fiber:1.3,salt:0},weight:20,priceRange:{min:0.5,max:0.8},nutriScore:"B",ingredients:"Steirische Kürbiskerne 100%.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🎃"},
   {id:"studentenfutter",name:"Studentenfutter 200g",brand:"Seeberger",category:["nuesse","suesswaren"],taste:["süß","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:118,protein:3.2,carbs:9,fat:7.8,sugar:7,fiber:1.8,salt:0},weight:25,priceRange:{min:0.4,max:0.7},nutriScore:"C",ingredients:"Rosinen, Cashewkerne, Mandeln, Haselnüsse, Walnüsse.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
   {id:"erdnuesse",name:"Erdnüsse geröstet & gesalzen",brand:"Ültje",category:["nuesse","salzig"],taste:["salzig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:124,protein:5.2,carbs:2.6,fat:10,sugar:0.8,fiber:1.7,salt:0.4},weight:20,priceRange:{min:0.3,max:0.55},nutriScore:"C",ingredients:"Erdnüsse, Pflanzenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
 
   // ---- Milchprodukte ----
-  {id:"ehrmann-joghurt",name:"Fruchtjoghurt Erdbeere",brand:"Ehrmann",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:97,protein:3.3,carbs:13,fat:3,sugar:13,fiber:0,salt:0.1},weight:150,priceRange:{min:0.5,max:0.79},nutriScore:"C",ingredients:"Joghurt, Erdbeerzubereitung, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍶"},
-  {id:"zott-sahne",name:"Sahnejoghurt Vanille",brand:"Zott",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:138,protein:3.1,carbs:16,fat:6.5,sugar:16,fiber:0,salt:0.1},weight:150,priceRange:{min:0.55,max:0.85},nutriScore:"D",ingredients:"Sahnejoghurt, Zucker, Vanille.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍦"},
-  {id:"milfina-quark",name:"Magerquark",brand:"Milfina",category:["milch","protein"],taste:["cremig","sauer"],markets:["hofer","aldi"],nutrients:{calories:67,protein:12,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:100,priceRange:{min:0.45,max:0.69},nutriScore:"A",ingredients:"Magerquark.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
-  {id:"exquisa-quark",name:"Frischkäse Kräuter",brand:"Exquisa",category:["milch"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","penny"],nutrients:{calories:140,protein:7,carbs:3,fat:11,sugar:3,fiber:0,salt:0.8},weight:50,priceRange:{min:1.29,max:1.79},nutriScore:"C",ingredients:"Frischkäse, Kräuter, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
-  {id:"arla-skyr",name:"Skyr Natur",brand:"Arla",category:["milch","protein"],taste:["sauer","cremig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:63,protein:11,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:150,priceRange:{min:0.99,max:1.39},nutriScore:"A",ingredients:"Magermilch, Kulturen.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
-  {id:"huettenkaese",name:"Hüttenkäse",brand:"Schärdinger",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","merkur"],nutrients:{calories:98,protein:12,carbs:3,fat:4.3,sugar:3,fiber:0,salt:0.5},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"B",ingredients:"Körniger Frischkäse, Sahne, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
+  {id:"ehrmann-joghurt",name:"Ehrmann Fruchtjoghurt Erdbeere, 150g",brand:"Ehrmann",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:97,protein:3.3,carbs:13,fat:3,sugar:13,fiber:0,salt:0.1},weight:150,priceRange:{min:0.5,max:0.79},nutriScore:"C",ingredients:"Joghurt, Erdbeerzubereitung, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍶"},
+  {id:"zott-sahne",name:"Zott Sahnejoghurt Vanille, 150g",brand:"Zott",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:138,protein:3.1,carbs:16,fat:6.5,sugar:16,fiber:0,salt:0.1},weight:150,priceRange:{min:0.55,max:0.85},nutriScore:"D",ingredients:"Sahnejoghurt, Zucker, Vanille.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍦"},
+  {id:"milfina-quark",name:"Milfina Magerquark 0,2% Fett, 250g",brand:"Milfina",category:["milch","protein"],taste:["cremig","sauer"],markets:["hofer","aldi"],nutrients:{calories:67,protein:12,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:100,priceRange:{min:0.45,max:0.69},nutriScore:"A",ingredients:"Magerquark.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
+  {id:"exquisa-quark",name:"Exquisa Frischkäse Kräuter, 175g",brand:"Exquisa",category:["milch"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","penny"],nutrients:{calories:140,protein:7,carbs:3,fat:11,sugar:3,fiber:0,salt:0.8},weight:50,priceRange:{min:1.29,max:1.79},nutriScore:"C",ingredients:"Frischkäse, Kräuter, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
+  {id:"arla-skyr",name:"Arla Skyr Natur, 150g",brand:"Arla",category:["milch","protein"],taste:["sauer","cremig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:63,protein:11,carbs:4,fat:0.2,sugar:4,fiber:0,salt:0.1},weight:150,priceRange:{min:0.99,max:1.39},nutriScore:"A",ingredients:"Magermilch, Kulturen.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🥛"},
+  {id:"huettenkaese",name:"Schärdinger Hüttenkäse 20% F.i.T., 200g",brand:"Schärdinger",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","merkur"],nutrients:{calories:98,protein:12,carbs:3,fat:4.3,sugar:3,fiber:0,salt:0.5},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"B",ingredients:"Körniger Frischkäse, Sahne, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
 
   // ---- Reiswaffeln / Crackers ----
-  {id:"reiswaffel-alnatura",name:"Reiswaffeln natur",brand:"Alnatura",category:["snacks"],taste:["herzhaft","salzig"],markets:["billa","spar","dm"],nutrients:{calories:28,protein:0.6,carbs:6,fat:0.2,sugar:0.1,fiber:0.3,salt:0.01},weight:8,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Vollkornreis.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio","zuckerfrei"],image:"🍘"},
+  {id:"reiswaffel-alnatura",name:"Alnatura Reiswaffeln Vollkorn natur, 100g",brand:"Alnatura",category:["snacks"],taste:["herzhaft","salzig"],markets:["billa","spar","dm"],nutrients:{calories:28,protein:0.6,carbs:6,fat:0.2,sugar:0.1,fiber:0.3,salt:0.01},weight:8,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Vollkornreis.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio","zuckerfrei"],image:"🍘"},
   {id:"reiswaffel-gg",name:"Reiswaffeln Schoko",brand:"Gut&Günstig",category:["snacks","suesswaren"],taste:["süß","schokoladig"],markets:["billa","penny"],nutrients:{calories:46,protein:0.7,carbs:6.5,fat:1.9,sugar:3.2,fiber:0.4,salt:0.02},weight:10,priceRange:{min:0.79,max:1.19},nutriScore:"C",ingredients:"Reis, Schokolade (Zucker, Kakao).",allergens:["milch","soja"],tags:["vegetarisch","glutenfrei"],image:"🍘"},
   {id:"kaesecracker",name:"Käse-Cracker",brand:"TUC",category:["snacks","salzig"],taste:["salzig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:95,protein:1.8,carbs:11,fat:4.8,sugar:0.7,fiber:0.5,salt:0.6},weight:20,priceRange:{min:0.99,max:1.49},nutriScore:"D",ingredients:"Weizenmehl, Pflanzenöl, Käsepulver, Salz.",allergens:["gluten","milch"],tags:["vegetarisch"],image:"🧀"},
   {id:"vollkornkeks",name:"Vollkornkeks 50g",brand:"Leibniz",category:["gebaeck","snacks"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:106,protein:2,carbs:16,fat:3.6,sugar:5,fiber:1.8,salt:0.2},weight:25,priceRange:{min:1.19,max:1.69},nutriScore:"C",ingredients:"Vollkornweizenmehl, Zucker, Pflanzenfett.",allergens:["gluten"],tags:["vegetarisch"],image:"🍪"},
@@ -690,7 +707,7 @@ const DB = [
   {id:"funnyfrisch",name:"Funny-Frisch Chipsfrisch ungarisch",brand:"Funny-Frisch",category:["snacks","salzig","pikant"],taste:["salzig","pikant"],markets:["billa","spar","penny"],nutrients:{calories:238,protein:2.6,carbs:22,fat:15,sugar:1.8,fiber:1.5,salt:0.9},weight:45,priceRange:{min:1.09,max:1.59},nutriScore:"D",ingredients:"Kartoffeln, Pflanzenöl, Paprika, Gewürze.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🥔"},
   {id:"salinettis",name:"Salinettis Salzbrezeln",brand:"Soletti",category:["snacks","salzig","gebaeck"],taste:["salzig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:97,protein:2.8,carbs:18,fat:1.2,sugar:0.8,fiber:1,salt:1.4},weight:25,priceRange:{min:0.99,max:1.49},nutriScore:"C",ingredients:"Weizenmehl, Salz, Hefe, Pflanzenöl.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥨"},
   {id:"erdnussflips",name:"Erdnussflips 200g",brand:"Lorenz",category:["snacks","salzig"],taste:["salzig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:107,protein:3.4,carbs:11,fat:5.6,sugar:0.6,fiber:0.8,salt:0.4},weight:20,priceRange:{min:0.99,max:1.39},nutriScore:"C",ingredients:"Maisgrieß, Erdnüsse, Pflanzenöl, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei"],image:"🥜"},
-  {id:"popcorn",name:"Popcorn süß",brand:"SunSnacks",category:["snacks","suesswaren"],taste:["süß"],markets:["hofer","aldi","lidl"],nutrients:{calories:122,protein:1.3,carbs:20,fat:4,sugar:9,fiber:1.5,salt:0.1},weight:25,priceRange:{min:0.79,max:1.19},nutriScore:"C",ingredients:"Mais, Zucker, Pflanzenöl.",allergens:[],tags:["vegetarisch","glutenfrei"],image:"🍿"},
+  {id:"popcorn",name:"SunSnacks Popcorn süß, 100g",brand:"SunSnacks",category:["snacks","suesswaren"],taste:["süß"],markets:["hofer","aldi","lidl"],nutrients:{calories:122,protein:1.3,carbs:20,fat:4,sugar:9,fiber:1.5,salt:0.1},weight:25,priceRange:{min:0.79,max:1.19},nutriScore:"C",ingredients:"Mais, Zucker, Pflanzenöl.",allergens:[],tags:["vegetarisch","glutenfrei"],image:"🍿"},
   {id:"tortilla",name:"Tortilla Chips Nacho",brand:"Santa Maria",category:["snacks","salzig"],taste:["salzig","pikant"],markets:["billa","spar","interspar"],nutrients:{calories:230,protein:3,carbs:28,fat:11,sugar:1,fiber:2,salt:0.8},weight:40,priceRange:{min:1.49,max:1.99},nutriScore:"D",ingredients:"Maismehl, Pflanzenöl, Salz, Gewürze.",allergens:[],tags:["vegan","vegetarisch","glutenfrei"],image:"🌮"},
 
   // ---- Schokoriegel ----
@@ -717,18 +734,18 @@ const DB = [
   {id:"barebells",name:"Barebells Protein Bar",brand:"Barebells",category:["protein"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","interspar","dm"],nutrients:{calories:200,protein:20,carbs:16,fat:7.5,sugar:1.5,fiber:7,salt:0.4},weight:55,priceRange:{min:2.49,max:2.99},nutriScore:"C",ingredients:"Milchprotein, Schokolade, Süßungsmittel.",allergens:["milch","soja"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
   {id:"owl",name:"OWL Protein Cookie",brand:"OWL",category:["protein","gebaeck"],taste:["süß","cremig"],markets:["interspar","dm"],nutrients:{calories:230,protein:15,carbs:20,fat:9,sugar:3,fiber:6,salt:0.3},weight:60,priceRange:{min:2.29,max:2.99},nutriScore:"C",ingredients:"Proteinmischung, Hafer, Süßungsmittel.",allergens:["milch","gluten"],tags:["vegetarisch"],image:"🍪"},
   {id:"sponser",name:"Sponser Protein Bar",brand:"Sponser",category:["protein"],taste:["süß","schokoladig"],markets:["interspar"],nutrients:{calories:195,protein:22,carbs:14,fat:6,sugar:2,fiber:3,salt:0.3},weight:50,priceRange:{min:2.49,max:3.19},nutriScore:"C",ingredients:"Milchprotein, Kakao, Süßungsmittel.",allergens:["milch","soja"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
-  {id:"mozzarella-sticks",name:"Mozzarella-Sticks frisch",brand:"Galbani",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","merkur"],nutrients:{calories:78,protein:6,carbs:0.5,fat:6,sugar:0.5,fiber:0,salt:0.4},weight:30,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Mozzarella, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🧀"},
-  {id:"edamame",name:"Edamame (TK)",brand:"SPAR Natur*pur",category:["protein","gemuese","frische"],taste:["herzhaft","salzig"],markets:["billa","spar","interspar"],nutrients:{calories:121,protein:11,carbs:5,fat:5,sugar:1.5,fiber:5,salt:0.4},weight:100,priceRange:{min:1.99,max:2.79},nutriScore:"A",ingredients:"Sojabohnen.",allergens:["soja"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🫛"},
-  {id:"eier",name:"Gekochtes Ei (2 Stk.)",brand:"Frisch",category:["protein","frische"],taste:["herzhaft"],markets:["billa","spar","hofer","penny"],nutrients:{calories:78,protein:6.3,carbs:0.6,fat:5.3,sugar:0.6,fiber:0,salt:0.3},weight:55,priceRange:{min:0.4,max:0.7},nutriScore:"B",ingredients:"Hühnerei.",allergens:["ei"],tags:["vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🥚"},
+  {id:"mozzarella-sticks",name:"Galbani Mozzarella Snack Sticks (6×24g)",brand:"Galbani",category:["milch","protein"],taste:["herzhaft","cremig","salzig"],markets:["billa","spar","merkur"],nutrients:{calories:78,protein:6,carbs:0.5,fat:6,sugar:0.5,fiber:0,salt:0.4},weight:30,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Mozzarella, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🧀"},
+  {id:"edamame",name:"SPAR Natur*pur Bio Edamame, tiefgekühlt (300g)",brand:"SPAR Natur*pur",category:["protein","gemuese","frische"],taste:["herzhaft","salzig"],markets:["billa","spar","interspar"],nutrients:{calories:121,protein:11,carbs:5,fat:5,sugar:1.5,fiber:5,salt:0.4},weight:100,priceRange:{min:1.99,max:2.79},nutriScore:"A",ingredients:"Sojabohnen.",allergens:["soja"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🫛"},
+  {id:"eier",name:"Gekochtes Frühstücksei (2 Stk., Größe M)",brand:"Frisch / regional",category:["protein","frische"],taste:["herzhaft"],markets:["billa","spar","hofer","penny"],nutrients:{calories:78,protein:6.3,carbs:0.6,fat:5.3,sugar:0.6,fiber:0,salt:0.3},weight:55,priceRange:{min:0.4,max:0.7},nutriScore:"B",ingredients:"Hühnerei.",allergens:["ei"],tags:["vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🥚"},
   {id:"nuggets",name:"Chicken Nuggets Snack-Pack",brand:"Wiesenhof",category:["protein","snacks"],taste:["herzhaft","salzig"],markets:["billa","spar","penny"],nutrients:{calories:250,protein:14,carbs:15,fat:15,sugar:1,fiber:1,salt:1.2},weight:100,priceRange:{min:2.49,max:3.29},nutriScore:"D",ingredients:"Hühnerfleisch, Panade (Weizen), Gewürze.",allergens:["gluten"],tags:["laktosefrei"],image:"🍗"},
 
   // ---- Frische / extra ----
-  {id:"mandarine",name:"Mandarine",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:53,protein:0.8,carbs:13,fat:0.3,sugar:11,fiber:1.8,salt:0},weight:90,priceRange:{min:0.3,max:0.55},nutriScore:"A",ingredients:"Frische Mandarine.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍊"},
-  {id:"heidelbeeren",name:"Heidelbeeren 125g",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:57,protein:0.7,carbs:12,fat:0.3,sugar:10,fiber:2.4,salt:0},weight:125,priceRange:{min:1.99,max:2.99},nutriScore:"A",ingredients:"Frische Heidelbeeren.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🫐"},
-  {id:"oliven",name:"Oliven mariniert",brand:"SPAR",category:["gemuese","salzig","frische"],taste:["salzig","herzhaft"],markets:["billa","spar","interspar"],nutrients:{calories:115,protein:0.8,carbs:1,fat:11,sugar:0.5,fiber:3,salt:2},weight:50,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Oliven, Olivenöl, Kräuter, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🫒"},
-  {id:"datteln",name:"Medjool Datteln",brand:"Seeberger",category:["obst","suesswaren"],taste:["süß"],markets:["billa","spar","dm"],nutrients:{calories:66,protein:0.4,carbs:15,fat:0.1,sugar:15,fiber:1.5,salt:0},weight:24,priceRange:{min:0.8,max:1.2},nutriScore:"B",ingredients:"Getrocknete Datteln.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🌴"},
-  {id:"proteinpudding",name:"High Protein Pudding Schoko",brand:"Ehrmann",category:["milch","protein"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:73,protein:10,carbs:5,fat:1.4,sugar:4.6,fiber:0.5,salt:0.15},weight:200,priceRange:{min:0.99,max:1.49},nutriScore:"B",ingredients:"Magermilch, Milcheiweiß, Kakao, Süßungsmittel.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍫"},
-  {id:"reiskuchen",name:"Reiskuchen Karamell",brand:"Kelkin",category:["snacks","suesswaren"],taste:["süß"],markets:["billa","interspar","dm"],nutrients:{calories:50,protein:0.7,carbs:9,fat:1.2,sugar:3,fiber:0.3,salt:0.05},weight:11,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Reis, Karamell, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍘"},
+  {id:"mandarine",name:"Clementine / Mandarine (lose, ~90g)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:53,protein:0.8,carbs:13,fat:0.3,sugar:11,fiber:1.8,salt:0},weight:90,priceRange:{min:0.3,max:0.55},nutriScore:"A",ingredients:"Frische Mandarine.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍊"},
+  {id:"heidelbeeren",name:"Heidelbeeren / Blaubeeren (125g Schale)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:57,protein:0.7,carbs:12,fat:0.3,sugar:10,fiber:2.4,salt:0},weight:125,priceRange:{min:1.99,max:2.99},nutriScore:"A",ingredients:"Frische Heidelbeeren.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🫐"},
+  {id:"oliven",name:"SPAR Oliven grün mariniert, 150g",brand:"SPAR",category:["gemuese","salzig","frische"],taste:["salzig","herzhaft"],markets:["billa","spar","interspar"],nutrients:{calories:115,protein:0.8,carbs:1,fat:11,sugar:0.5,fiber:3,salt:2},weight:50,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Oliven, Olivenöl, Kräuter, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🫒"},
+  {id:"datteln",name:"Seeberger Medjool Datteln, 200g",brand:"Seeberger",category:["obst","suesswaren"],taste:["süß"],markets:["billa","spar","dm"],nutrients:{calories:66,protein:0.4,carbs:15,fat:0.1,sugar:15,fiber:1.5,salt:0},weight:24,priceRange:{min:0.8,max:1.2},nutriScore:"B",ingredients:"Getrocknete Datteln.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🌴"},
+  {id:"proteinpudding",name:"Ehrmann High Protein Pudding Schoko, 200g",brand:"Ehrmann",category:["milch","protein"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:73,protein:10,carbs:5,fat:1.4,sugar:4.6,fiber:0.5,salt:0.15},weight:200,priceRange:{min:0.99,max:1.49},nutriScore:"B",ingredients:"Magermilch, Milcheiweiß, Kakao, Süßungsmittel.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍫"},
+  {id:"reiskuchen",name:"Kelkin Reiskuchen Karamell, 100g",brand:"Kelkin",category:["snacks","suesswaren"],taste:["süß"],markets:["billa","interspar","dm"],nutrients:{calories:50,protein:0.7,carbs:9,fat:1.2,sugar:3,fiber:0.3,salt:0.05},weight:11,priceRange:{min:1.49,max:1.99},nutriScore:"C",ingredients:"Reis, Karamell, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍘"},
 
   // ============ EIGENMARKEN österreichischer Ketten (aktuell) ============
   // ---- SPAR Eigenmarken ----
@@ -756,7 +773,95 @@ const DB = [
   // ---- BILLA / clever (REWE Group AT) ----
   {id:"clever-reiswaffel",name:"clever Reiswaffeln natur",brand:"clever",category:["snacks"],taste:["herzhaft","salzig"],markets:["billa","penny","merkur"],nutrients:{calories:28,protein:0.6,carbs:6,fat:0.2,sugar:0.1,fiber:0.3,salt:0.02},weight:8,priceRange:{min:0.59,max:0.89},nutriScore:"A",ingredients:"Vollkornreis, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🍘"},
   {id:"clever-cashew",name:"clever Cashewkerne",brand:"clever",category:["nuesse"],taste:["herzhaft","cremig"],markets:["billa","penny","merkur"],nutrients:{calories:113,protein:3.4,carbs:5.4,fat:8.8,sugar:1.1,fiber:0.6,salt:0},weight:20,priceRange:{min:0.6,max:0.9},nutriScore:"C",ingredients:"Cashewkerne 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🥜"},
-  {id:"janatuerlich-apfel",name:"Ja! Natürlich Bio-Apfelringe",brand:"Ja! Natürlich",category:["obst","suesswaren"],taste:["süß"],markets:["billa","penny","merkur"],nutrients:{calories:60,protein:0.5,carbs:14,fat:0.2,sugar:13,fiber:2,salt:0},weight:20,priceRange:{min:1.29,max:1.79},nutriScore:"A",ingredients:"Bio-Apfel getrocknet.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🍏"}
+  {id:"janatuerlich-apfel",name:"Ja! Natürlich Bio-Apfelringe",brand:"Ja! Natürlich",category:["obst","suesswaren"],taste:["süß"],markets:["billa","penny","merkur"],nutrients:{calories:60,protein:0.5,carbs:14,fat:0.2,sugar:13,fiber:2,salt:0},weight:20,priceRange:{min:1.29,max:1.79},nutriScore:"A",ingredients:"Bio-Apfel getrocknet.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🍏"},
+
+  // ============ ERWEITERTES SORTIMENT ============
+  // ---- Obst & Gemüse / Frische ----
+  {id:"birne",name:"Birne Williams (lose, ~170g)",brand:"Frisch",category:["obst","frische"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny","merkur","mpreis"],nutrients:{calories:96,protein:0.6,carbs:21,fat:0.2,sugar:16,fiber:4,salt:0},weight:170,priceRange:{min:0.45,max:0.75},nutriScore:"A",ingredients:"Frische Birne.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍐"},
+  {id:"orange",name:"Orange (lose, ~180g)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","hofer","lidl","penny","mpreis"],nutrients:{calories:86,protein:1.7,carbs:17,fat:0.2,sugar:14,fiber:3.4,salt:0},weight:180,priceRange:{min:0.4,max:0.7},nutriScore:"A",ingredients:"Frische Orange.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍊"},
+  {id:"kiwi",name:"Kiwi grün (lose, ~80g)",brand:"Frisch",category:["obst","frische"],taste:["sauer","süß"],markets:["billa","spar","hofer","lidl","interspar"],nutrients:{calories:49,protein:0.9,carbs:9,fat:0.4,sugar:7,fiber:2.1,salt:0},weight:80,priceRange:{min:0.35,max:0.6},nutriScore:"A",ingredients:"Frische Kiwi.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥝"},
+  {id:"erdbeeren",name:"Erdbeeren (500g Schale)",brand:"Frisch",category:["obst","frische"],taste:["süß","fruchtig"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:32,protein:0.7,carbs:6,fat:0.3,sugar:5,fiber:2,salt:0},weight:100,priceRange:{min:1.99,max:3.49},nutriScore:"A",ingredients:"Frische Erdbeeren.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍓"},
+  {id:"himbeeren",name:"Himbeeren (125g Schale)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:52,protein:1.2,carbs:5,fat:0.7,sugar:4,fiber:6.5,salt:0},weight:125,priceRange:{min:1.99,max:2.99},nutriScore:"A",ingredients:"Frische Himbeeren.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍒"},
+  {id:"ananas",name:"Ananas-Stücke frisch (250g)",brand:"Frisch",category:["obst","frische"],taste:["süß","sauer"],markets:["billa","spar","interspar"],nutrients:{calories:50,protein:0.5,carbs:12,fat:0.1,sugar:10,fiber:1.4,salt:0},weight:150,priceRange:{min:1.99,max:2.99},nutriScore:"A",ingredients:"Frische Ananas.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍍"},
+  {id:"wassermelone",name:"Wassermelone, Stück (~300g)",brand:"Frisch",category:["obst","frische"],taste:["süß","erfrischend"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:90,protein:1.8,carbs:21,fat:0.6,sugar:18,fiber:1.2,salt:0},weight:300,priceRange:{min:0.99,max:1.99},nutriScore:"A",ingredients:"Frische Wassermelone.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍉"},
+  {id:"avocado",name:"Avocado Hass (genussreif, ~200g)",brand:"Frisch",category:["obst","frische"],taste:["cremig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:160,protein:2,carbs:1.8,fat:15,sugar:0.7,fiber:6.7,salt:0},weight:100,priceRange:{min:0.99,max:1.69},nutriScore:"B",ingredients:"Frische Avocado.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥑"},
+  {id:"snackpaprika",name:"Snack-Paprika bunt (250g)",brand:"Frisch",category:["gemuese","frische"],taste:["süß","herzhaft"],markets:["billa","spar","hofer","interspar"],nutrients:{calories:31,protein:1,carbs:6,fat:0.3,sugar:4.2,fiber:2.1,salt:0},weight:100,priceRange:{min:1.49,max:2.29},nutriScore:"A",ingredients:"Frische Mini-Paprika.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🫑"},
+  {id:"radieschen",name:"Radieschen-Bund frisch",brand:"Frisch",category:["gemuese","frische"],taste:["pikant","herzhaft"],markets:["billa","spar","penny","mpreis"],nutrients:{calories:16,protein:0.7,carbs:2,fat:0.1,sugar:1.9,fiber:1.6,salt:0},weight:100,priceRange:{min:0.59,max:0.99},nutriScore:"A",ingredients:"Frische Radieschen.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🌶️"},
+  {id:"selleriesticks",name:"Stangensellerie-Sticks (250g)",brand:"Frisch",category:["gemuese","frische"],taste:["herzhaft"],markets:["billa","spar","interspar"],nutrients:{calories:16,protein:0.7,carbs:1.5,fat:0.2,sugar:1.3,fiber:1.6,salt:0.1},weight:100,priceRange:{min:0.99,max:1.49},nutriScore:"A",ingredients:"Frischer Stangensellerie.",allergens:["sellerie"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥬"},
+
+  // ---- Nüsse, Kerne & Trockenfrüchte ----
+  {id:"pistazien",name:"Seeberger Pistazien geröstet & gesalzen, 150g",brand:"Seeberger",category:["nuesse","salzig"],taste:["salzig","nussig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:120,protein:4,carbs:5,fat:9,sugar:1.5,fiber:2,salt:0.3},weight:20,priceRange:{min:0.8,max:1.3},nutriScore:"C",ingredients:"Pistazienkerne, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥜"},
+  {id:"haselnuesse",name:"Haselnusskerne natur, 200g",brand:"Clever",category:["nuesse"],taste:["nussig"],markets:["billa","penny","merkur"],nutrients:{calories:130,protein:3,carbs:1.2,fat:12.6,sugar:0.9,fiber:2,salt:0},weight:20,priceRange:{min:0.4,max:0.7},nutriScore:"C",ingredients:"Haselnusskerne 100%.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🌰"},
+  {id:"macadamia",name:"Seeberger Macadamia geröstet, 100g",brand:"Seeberger",category:["nuesse"],taste:["nussig","cremig","salzig"],markets:["billa","interspar","merkur"],nutrients:{calories:151,protein:1.6,carbs:1.5,fat:15,sugar:0.9,fiber:1.7,salt:0.2},weight:20,priceRange:{min:1.5,max:2.2},nutriScore:"C",ingredients:"Macadamianüsse, Salz.",allergens:["nuesse"],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🌰"},
+  {id:"sonnenblumenkerne",name:"Sonnenblumenkerne geschält, 250g",brand:"SPAR Natur*pur",category:["nuesse"],taste:["nussig"],markets:["billa","spar","interspar"],nutrients:{calories:116,protein:4,carbs:2,fat:10,sugar:0.5,fiber:1.7,salt:0},weight:20,priceRange:{min:0.3,max:0.6},nutriScore:"B",ingredients:"Sonnenblumenkerne 100%.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🌻"},
+  {id:"trockenpflaumen",name:"Seeberger Soft-Pflaumen entsteint, 200g",brand:"Seeberger",category:["obst","suesswaren"],taste:["süß","fruchtig"],markets:["billa","spar","hofer","lidl"],nutrients:{calories:60,protein:0.5,carbs:13,fat:0.1,sugar:8,fiber:1.8,salt:0},weight:25,priceRange:{min:0.4,max:0.7},nutriScore:"B",ingredients:"Getrocknete Pflaumen.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍑"},
+  {id:"aprikosen-getrocknet",name:"Getrocknete Aprikosen, 200g",brand:"Seeberger",category:["obst","suesswaren"],taste:["süß","fruchtig"],markets:["billa","spar","interspar","dm"],nutrients:{calories:63,protein:0.9,carbs:13,fat:0.1,sugar:12,fiber:1.6,salt:0},weight:25,priceRange:{min:0.5,max:0.9},nutriScore:"B",ingredients:"Getrocknete Aprikosen, Konservierungsstoff.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍑"},
+  {id:"mango-getrocknet",name:"Getrocknete Mango-Streifen, 100g",brand:"Alnatura",category:["obst","suesswaren"],taste:["süß","fruchtig"],markets:["billa","spar","dm"],nutrients:{calories:80,protein:0.4,carbs:18,fat:0.2,sugar:16,fiber:1,salt:0},weight:25,priceRange:{min:0.8,max:1.3},nutriScore:"C",ingredients:"Bio-Mango getrocknet.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","bio"],image:"🥭"},
+  {id:"bananenchips",name:"Bananenchips gesüßt, 150g",brand:"Clever",category:["obst","snacks"],taste:["süß"],markets:["billa","penny"],nutrients:{calories:130,protein:0.6,carbs:12,fat:8,sugar:7,fiber:1.5,salt:0},weight:25,priceRange:{min:0.4,max:0.7},nutriScore:"D",ingredients:"Bananen, Kokosöl, Zucker.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🍌"},
+
+  // ---- Milchprodukte ----
+  {id:"actimel",name:"Actimel Erdbeere Trinkjoghurt (8×100g)",brand:"Danone",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:71,protein:2.7,carbs:11,fat:1.5,sugar:10,fiber:0,salt:0.1},weight:100,priceRange:{min:0.4,max:0.6},nutriScore:"C",ingredients:"Joghurt, Erdbeere, Zucker, L. casei.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🥤"},
+  {id:"activia",name:"Activia Joghurt Heidelbeere, 115g",brand:"Danone",category:["milch"],taste:["süß","cremig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:85,protein:3.4,carbs:13,fat:1.8,sugar:12,fiber:0.5,salt:0.1},weight:115,priceRange:{min:0.45,max:0.69},nutriScore:"C",ingredients:"Joghurt, Heidelbeere, Zucker, Bifidus.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🫐"},
+  {id:"monte",name:"Monte Schoko Dessert, 100g",brand:"Zott",category:["milch","suesswaren"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:152,protein:3,carbs:16,fat:8,sugar:15,fiber:0.3,salt:0.1},weight:100,priceRange:{min:0.5,max:0.79},nutriScore:"D",ingredients:"Milch, Zucker, Schokolade, Haselnuss.",allergens:["milch","nuesse"],tags:["vegetarisch","glutenfrei"],image:"🍫"},
+  {id:"landliebe-pudding",name:"Landliebe Grießpudding mit Himbeere, 150g",brand:"Landliebe",category:["milch","suesswaren"],taste:["süß","cremig"],markets:["billa","spar","penny"],nutrients:{calories:115,protein:3.2,carbs:18,fat:3.2,sugar:14,fiber:0.3,salt:0.1},weight:150,priceRange:{min:0.79,max:1.09},nutriScore:"C",ingredients:"Milch, Grieß, Zucker, Himbeere.",allergens:["milch","gluten"],tags:["vegetarisch"],image:"🍮"},
+  {id:"babybel",name:"Mini Babybel Original (Netz)",brand:"Babybel",category:["milch","protein"],taste:["cremig","herzhaft"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:61,protein:4.2,carbs:0,fat:5,sugar:0,fiber:0,salt:0.4},weight:20,priceRange:{min:0.3,max:0.5},nutriScore:"C",ingredients:"Käse (Milch), Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🧀"},
+  {id:"philadelphia",name:"Philadelphia Frischkäse Natur, 175g",brand:"Philadelphia",category:["milch"],taste:["cremig","herzhaft"],markets:["billa","spar","penny","merkur"],nutrients:{calories:253,protein:5.5,carbs:3.5,fat:24,sugar:3.5,fiber:0,salt:0.9},weight:30,priceRange:{min:1.79,max:2.49},nutriScore:"D",ingredients:"Frischkäse, Sahne, Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🧀"},
+  {id:"goudascheiben",name:"Gouda jung in Scheiben, 200g",brand:"Clever",category:["milch","protein"],taste:["cremig","herzhaft"],markets:["billa","penny","merkur"],nutrients:{calories:356,protein:25,carbs:0,fat:28,sugar:0,fiber:0,salt:2},weight:25,priceRange:{min:1.49,max:1.99},nutriScore:"D",ingredients:"Schnittkäse (Milch), Salz.",allergens:["milch"],tags:["vegetarisch","glutenfrei","zuckerfrei"],image:"🧀"},
+  {id:"lattella",name:"Lattella Molkedrink Pfirsich, 500ml",brand:"Lattella",category:["milch","getraenke"],taste:["süß","erfrischend"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:42,protein:1,carbs:9,fat:0.1,sugar:9,fiber:0,salt:0.1},weight:250,priceRange:{min:0.99,max:1.49},nutriScore:"C",ingredients:"Molke, Wasser, Pfirsichsaft, Zucker.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🥤"},
+  {id:"noem-fasten",name:"NÖM Fasten Joghurt 0,1%, 180g",brand:"NÖM",category:["milch","protein"],taste:["cremig","sauer"],markets:["billa","spar","merkur","mpreis"],nutrients:{calories:62,protein:5.5,carbs:8,fat:0.1,sugar:7,fiber:0,salt:0.1},weight:180,priceRange:{min:0.55,max:0.85},nutriScore:"B",ingredients:"Magermilch, Joghurtkulturen.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍶"},
+
+  // ---- Chips & herzhafte Snacks ----
+  {id:"kellys-paprika",name:"Kelly's Chips Paprika, 150g",brand:"Kelly's",category:["snacks","salzig","pikant"],taste:["salzig","pikant","knusprig"],markets:["billa","spar","hofer","lidl","penny","merkur","interspar","mpreis"],nutrients:{calories:230,protein:2.7,carbs:22,fat:14,sugar:1.5,fiber:1.6,salt:0.9},weight:45,priceRange:{min:1.29,max:1.99},nutriScore:"D",ingredients:"Kartoffeln, Sonnenblumenöl, Paprikawürze.",allergens:[],tags:["vegan","vegetarisch","glutenfrei"],image:"🥔"},
+  {id:"kellys-pops",name:"Kelly's Pops Original, 100g",brand:"Kelly's",category:["snacks","salzig"],taste:["salzig","knusprig"],markets:["billa","spar","hofer","penny","mpreis"],nutrients:{calories:108,protein:1.5,carbs:14,fat:5,sugar:0.5,fiber:0.6,salt:0.5},weight:20,priceRange:{min:0.99,max:1.49},nutriScore:"D",ingredients:"Mais, Sonnenblumenöl, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei"],image:"🌽"},
+  {id:"soletti",name:"Soletti Original Salzstangerl, 250g",brand:"Soletti",category:["snacks","salzig","gebaeck"],taste:["salzig","knusprig"],markets:["billa","spar","hofer","lidl","penny","merkur","mpreis"],nutrients:{calories:99,protein:2.8,carbs:18,fat:1.5,sugar:0.9,fiber:1,salt:1.6},weight:25,priceRange:{min:0.99,max:1.49},nutriScore:"C",ingredients:"Weizenmehl, Salz, Hefe, Pflanzenöl.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥨"},
+  {id:"pombaer",name:"Pom-Bär Original, 75g",brand:"Pom-Bär",category:["snacks","salzig"],taste:["salzig","knusprig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:130,protein:1,carbs:15,fat:7,sugar:0.3,fiber:0.8,salt:0.5},weight:25,priceRange:{min:0.99,max:1.49},nutriScore:"D",ingredients:"Kartoffelerzeugnis, Pflanzenöl, Salz.",allergens:[],tags:["vegetarisch","glutenfrei"],image:"🐻"},
+  {id:"doritos",name:"Doritos Nacho Cheese, 170g",brand:"Doritos",category:["snacks","salzig","pikant"],taste:["salzig","würzig","knusprig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:230,protein:3.4,carbs:25,fat:12,sugar:1.5,fiber:1.5,salt:1.1},weight:40,priceRange:{min:1.79,max:2.49},nutriScore:"D",ingredients:"Maismehl, Pflanzenöl, Käsewürze.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🌮"},
+  {id:"crunchips",name:"Lorenz Crunchips Western, 150g",brand:"Lorenz",category:["snacks","salzig","pikant"],taste:["salzig","würzig","knusprig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:235,protein:2.8,carbs:23,fat:14,sugar:2,fiber:1.6,salt:1.2},weight:45,priceRange:{min:1.29,max:1.89},nutriScore:"D",ingredients:"Kartoffeln, Pflanzenöl, Würze.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🥔"},
+  {id:"goldfischli",name:"Goldfischli Käse, 100g",brand:"Lorenz",category:["snacks","salzig","gebaeck"],taste:["salzig","herzhaft","knusprig"],markets:["billa","spar","penny"],nutrients:{calories:130,protein:3,carbs:15,fat:6,sugar:1,fiber:0.8,salt:0.9},weight:25,priceRange:{min:1.29,max:1.79},nutriScore:"D",ingredients:"Weizenmehl, Käse, Pflanzenöl, Salz.",allergens:["gluten","milch"],tags:["vegetarisch"],image:"🐟"},
+  {id:"snackday-chips",name:"Snack Day Kartoffelchips gesalzen, 200g",brand:"Snack Day",category:["snacks","salzig"],taste:["salzig","knusprig"],markets:["lidl"],nutrients:{calories:225,protein:2.8,carbs:23,fat:13,sugar:0.6,fiber:1.5,salt:0.9},weight:45,priceRange:{min:0.79,max:1.09},nutriScore:"D",ingredients:"Kartoffeln, Sonnenblumenöl, Salz.",allergens:[],tags:["vegan","vegetarisch","glutenfrei"],image:"🥔"},
+  {id:"wasa",name:"Wasa Knäckebrot Sesam, 200g",brand:"Wasa",category:["gebaeck","snacks"],taste:["herzhaft","knusprig"],markets:["billa","spar","hofer","penny","dm"],nutrients:{calories:45,protein:1.5,carbs:7,fat:1,sugar:0.3,fiber:1.6,salt:0.2},weight:12,priceRange:{min:1.29,max:1.79},nutriScore:"A",ingredients:"Vollkornroggenmehl, Sesam, Salz.",allergens:["gluten","sesam"],tags:["vegan","vegetarisch"],image:"🍞"},
+
+  // ---- Süßwaren / Schokolade ----
+  {id:"milka-alpenmilch",name:"Milka Alpenmilch Tafel, 100g",brand:"Milka",category:["suesswaren"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl","penny","merkur","mpreis"],nutrients:{calories:106,protein:1.5,carbs:11,fat:6,sugar:11,fiber:0.4,salt:0.05},weight:20,priceRange:{min:0.99,max:1.49},nutriScore:"E",ingredients:"Zucker, Kakaobutter, Magermilchpulver, Kakaomasse.",allergens:["milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"rittersport",name:"Ritter Sport Vollmilch, 100g",brand:"Ritter Sport",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:111,protein:1.7,carbs:11,fat:6.6,sugar:11,fiber:0.5,salt:0.04},weight:20,priceRange:{min:0.99,max:1.39},nutriScore:"E",ingredients:"Zucker, Kakaobutter, Vollmilchpulver, Kakaomasse.",allergens:["milch","soja","nuesse"],tags:["vegetarisch"],image:"🍫"},
+  {id:"lindt-tafel",name:"Lindt Excellence 70% Kakao, 100g",brand:"Lindt",category:["suesswaren"],taste:["schokoladig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:118,protein:2,carbs:6.6,fat:9.3,sugar:5.5,fiber:2.5,salt:0.01},weight:20,priceRange:{min:1.79,max:2.49},nutriScore:"D",ingredients:"Kakaomasse, Zucker, Kakaobutter.",allergens:["soja","milch"],tags:["vegetarisch"],image:"🍫"},
+  {id:"toblerone",name:"Toblerone Milch, 100g",brand:"Toblerone",category:["suesswaren"],taste:["süß","schokoladig","nussig"],markets:["billa","spar","interspar","lidl"],nutrients:{calories:108,protein:1.5,carbs:12,fat:6,sugar:12,fiber:0.4,salt:0.04},weight:20,priceRange:{min:1.49,max:2.29},nutriScore:"E",ingredients:"Zucker, Milchpulver, Kakaobutter, Honig, Mandeln.",allergens:["milch","nuesse"],tags:["vegetarisch"],image:"🍫"},
+  {id:"mozartkugeln",name:"Mirabell Mozartkugeln (Box)",brand:"Mirabell",category:["suesswaren"],taste:["süß","schokoladig","nussig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:90,protein:1.3,carbs:9,fat:5.5,sugar:8,fiber:0.5,salt:0.02},weight:16,priceRange:{min:0.3,max:0.5},nutriScore:"E",ingredients:"Zucker, Pistazienmarzipan, Nougat, Schokolade.",allergens:["nuesse","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"kinder-bueno",name:"kinder Bueno Riegel, 43g",brand:"kinder",category:["suesswaren"],taste:["süß","schokoladig","cremig","nussig"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:243,protein:3.7,carbs:21,fat:16,sugar:20,fiber:1,salt:0.15},weight:43,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Milchschokolade, Haselnuss, Zucker, Waffel.",allergens:["milch","nuesse","soja","gluten"],tags:["vegetarisch"],image:"🍫"},
+  {id:"kinder-riegel",name:"kinder Schokoriegel (4er-Pack)",brand:"kinder",category:["suesswaren"],taste:["süß","schokoladig","cremig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:118,protein:1.8,carbs:11,fat:7,sugar:11,fiber:0.3,salt:0.06},weight:21,priceRange:{min:0.2,max:0.35},nutriScore:"E",ingredients:"Vollmilch, Zucker, Kakaobutter, Milchpulver.",allergens:["milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"kinder-country",name:"kinder Country, 23,5g",brand:"kinder",category:["suesswaren"],taste:["süß","schokoladig","knusprig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:130,protein:2,carbs:13,fat:7.5,sugar:11,fiber:0.6,salt:0.08},weight:23.5,priceRange:{min:0.3,max:0.5},nutriScore:"E",ingredients:"Vollmilch, Zucker, Cerealien, Kakaobutter.",allergens:["milch","gluten","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"hanuta",name:"Hanuta Haselnusswaffel, 1 Stk.",brand:"Ferrero",category:["suesswaren","gebaeck"],taste:["süß","schokoladig","nussig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:111,protein:1.5,carbs:11,fat:6.7,sugar:9,fiber:0.5,salt:0.05},weight:22,priceRange:{min:0.4,max:0.6},nutriScore:"E",ingredients:"Zucker, Haselnüsse, Weizenmehl, Kakao.",allergens:["nuesse","gluten","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"mms",name:"m&m's Peanut, 90g",brand:"m&m's",category:["suesswaren","nuesse"],taste:["süß","schokoladig","nussig"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:120,protein:2.5,carbs:13,fat:6,sugar:11,fiber:0.8,salt:0.05},weight:24,priceRange:{min:0.99,max:1.49},nutriScore:"E",ingredients:"Erdnüsse, Zucker, Schokolade, Farbstoffe.",allergens:["nuesse","milch","soja"],tags:["vegetarisch"],image:"🍫"},
+  {id:"smarties",name:"Smarties Rolle, 38g",brand:"Smarties",category:["suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","penny","lidl"],nutrients:{calories:174,protein:1.7,carbs:28,fat:6,sugar:26,fiber:0.6,salt:0.04},weight:38,priceRange:{min:0.69,max:0.99},nutriScore:"E",ingredients:"Zucker, Vollmilch, Kakaobutter, Farbstoffe.",allergens:["milch","soja"],tags:["vegetarisch","glutenfrei"],image:"🍬"},
+  {id:"mentos",name:"Mentos Mint Rolle",brand:"Mentos",category:["suesswaren"],taste:["süß","erfrischend"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:39,protein:0,carbs:9.4,fat:0.2,sugar:8.8,fiber:0,salt:0},weight:10,priceRange:{min:0.6,max:0.99},nutriScore:"E",ingredients:"Zucker, Glukosesirup, Aroma.",allergens:[],tags:["vegetarisch","glutenfrei","laktosefrei"],image:"🍬"},
+  {id:"nimm2",name:"nimm2 Bonbons, 100g",brand:"nimm2",category:["suesswaren"],taste:["süß","sauer","fruchtig"],markets:["billa","spar","penny","merkur"],nutrients:{calories:39,protein:0,carbs:9.5,fat:0,sugar:6,fiber:0,salt:0},weight:10,priceRange:{min:1.49,max:1.99},nutriScore:"E",ingredients:"Zucker, Glukosesirup, Fruchtsaft, Vitamine.",allergens:[],tags:["vegetarisch","glutenfrei","laktosefrei"],image:"🍬"},
+  {id:"katjes",name:"Katjes Yoghurt-Gums, 200g",brand:"Katjes",category:["suesswaren"],taste:["süß","fruchtig"],markets:["billa","spar","dm","penny"],nutrients:{calories:325,protein:4.5,carbs:73,fat:1,sugar:48,fiber:0,salt:0.1},weight:30,priceRange:{min:0.99,max:1.49},nutriScore:"E",ingredients:"Glukosesirup, Zucker, Joghurtpulver, Aromen.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🐻"},
+
+  // ---- Getränke ----
+  {id:"voeslauer",name:"Vöslauer Mineralwasser prickelnd, 0,5l",brand:"Vöslauer",category:["getraenke"],taste:["erfrischend"],markets:["billa","spar","hofer","lidl","penny","merkur","mpreis"],nutrients:{calories:0,protein:0,carbs:0,fat:0,sugar:0,fiber:0,salt:0},weight:500,priceRange:{min:0.59,max:0.99},nutriScore:"A",ingredients:"Natürliches Mineralwasser, Kohlensäure.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"💧"},
+  {id:"almdudler",name:"Almdudler Kräuterlimonade, 0,5l",brand:"Almdudler",category:["getraenke"],taste:["süß","erfrischend"],markets:["billa","spar","hofer","lidl","penny","merkur","mpreis"],nutrients:{calories:38,protein:0,carbs:9.3,fat:0,sugar:9.3,fiber:0,salt:0},weight:250,priceRange:{min:0.79,max:1.29},nutriScore:"E",ingredients:"Wasser, Zucker, Kräuterauszüge, Kohlensäure.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥤"},
+  {id:"pfanner-eistee",name:"Pfanner Eistee Pfirsich, 0,5l",brand:"Pfanner",category:["getraenke"],taste:["süß","erfrischend"],markets:["billa","spar","hofer","lidl","penny","mpreis"],nutrients:{calories:28,protein:0,carbs:6.8,fat:0,sugar:6.5,fiber:0,salt:0},weight:250,priceRange:{min:0.79,max:1.19},nutriScore:"D",ingredients:"Wasser, Zucker, Schwarztee, Pfirsichsaft.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🧃"},
+  {id:"rauch-icetea",name:"Rauch Ice Tea Zitrone, 0,5l",brand:"Rauch",category:["getraenke"],taste:["süß","sauer","erfrischend"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:26,protein:0,carbs:6.2,fat:0,sugar:6,fiber:0,salt:0},weight:250,priceRange:{min:0.79,max:1.19},nutriScore:"D",ingredients:"Wasser, Zucker, Schwarztee, Zitronensaft.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🧃"},
+  {id:"pago",name:"Pago Maracuja Fruchtsaft, 0,2l",brand:"Pago",category:["getraenke","obst"],taste:["süß","sauer","fruchtig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:60,protein:0.3,carbs:14,fat:0.1,sugar:13,fiber:0,salt:0},weight:200,priceRange:{min:1.29,max:1.79},nutriScore:"D",ingredients:"Fruchtsaft aus Konzentrat, Maracuja.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🧃"},
+  {id:"fanta",name:"Fanta Orange Dose, 0,33l",brand:"Fanta",category:["getraenke"],taste:["süß","erfrischend"],markets:["billa","spar","hofer","lidl","penny"],nutrients:{calories:38,protein:0,carbs:9.2,fat:0,sugar:9,fiber:0,salt:0},weight:330,priceRange:{min:0.79,max:1.19},nutriScore:"E",ingredients:"Wasser, Zucker, Orangensaft, Kohlensäure.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🥫"},
+  {id:"redbull-sf",name:"Red Bull Sugarfree, 0,25l",brand:"Red Bull",category:["getraenke"],taste:["süß"],markets:["billa","spar","hofer","lidl","penny","merkur"],nutrients:{calories:3,protein:0,carbs:0.2,fat:0,sugar:0,fiber:0,salt:0.1},weight:250,priceRange:{min:1.29,max:1.79},nutriScore:"C",ingredients:"Wasser, Säuerungsmittel, Taurin, Koffein, Süßungsmittel.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei","zuckerfrei"],image:"🐂"},
+  {id:"clubmate",name:"Club-Mate, 0,5l",brand:"Club-Mate",category:["getraenke"],taste:["erfrischend","süß"],markets:["billa","spar","interspar"],nutrients:{calories:20,protein:0,carbs:5,fat:0,sugar:5,fiber:0,salt:0},weight:250,priceRange:{min:1.29,max:1.79},nutriScore:"D",ingredients:"Wasser, Zucker, Mate-Extrakt, Koffein.",allergens:[],tags:["vegan","vegetarisch","glutenfrei","laktosefrei"],image:"🧉"},
+  {id:"oatly",name:"Oatly Haferdrink Barista, 1l",brand:"Oatly",category:["getraenke","milch"],taste:["cremig"],markets:["billa","spar","interspar","dm"],nutrients:{calories:59,protein:1,carbs:6.6,fat:3,sugar:3.3,fiber:0.8,salt:0.1},weight:200,priceRange:{min:1.99,max:2.79},nutriScore:"C",ingredients:"Wasser, Hafer, Rapsöl.",allergens:["gluten"],tags:["vegan","vegetarisch","laktosefrei"],image:"🥛"},
+
+  // ---- Proteinsnacks ----
+  {id:"got7-chips",name:"GOT7 Protein Chips Paprika, 50g",brand:"GOT7",category:["protein","snacks","salzig"],taste:["salzig","pikant","knusprig"],markets:["interspar","dm"],nutrients:{calories:190,protein:22,carbs:18,fat:3,sugar:1,fiber:2,salt:1.2},weight:50,priceRange:{min:1.99,max:2.79},nutriScore:"C",ingredients:"Soja-/Erbsenprotein, Maismehl, Paprika.",allergens:["soja"],tags:["vegetarisch"],image:"🥔"},
+  {id:"esn-bar",name:"ESN Protein Crisp Bar Schoko, 45g",brand:"ESN",category:["protein"],taste:["süß","schokoladig","knusprig"],markets:["dm","interspar"],nutrients:{calories:170,protein:20,carbs:14,fat:5,sugar:1.5,fiber:6,salt:0.4},weight:45,priceRange:{min:1.99,max:2.69},nutriScore:"C",ingredients:"Milchprotein, Schokolade, Crispies, Süßungsmittel.",allergens:["milch","soja"],tags:["vegetarisch","zuckerfrei"],image:"💪"},
+  {id:"skyr-drink",name:"Arla Skyr Drink Vanille, 280ml",brand:"Arla",category:["protein","milch","getraenke"],taste:["süß","cremig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:60,protein:6,carbs:7,fat:0.2,sugar:6,fiber:0,salt:0.1},weight:280,priceRange:{min:1.19,max:1.69},nutriScore:"B",ingredients:"Magermilch, Vanille, Kulturen.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🥤"},
+  {id:"protein-eis",name:"Protein-Eis Schoko (Becher), 90ml",brand:"The Skinny Food Co",category:["protein","milch","suesswaren"],taste:["süß","schokoladig","cremig"],markets:["interspar","dm"],nutrients:{calories:75,protein:8,carbs:9,fat:1.5,sugar:3,fiber:2,salt:0.2},weight:90,priceRange:{min:1.49,max:1.99},nutriScore:"B",ingredients:"Magermilch, Milchprotein, Kakao, Süßungsmittel.",allergens:["milch"],tags:["vegetarisch","glutenfrei"],image:"🍨"},
+  {id:"kabanossi",name:"Kabanossi Mini Snack, 70g",brand:"Wiesbauer",category:["protein","snacks"],taste:["herzhaft","würzig","salzig"],markets:["billa","spar","interspar","merkur"],nutrients:{calories:148,protein:7,carbs:0.5,fat:13,sugar:0.2,fiber:0,salt:1.1},weight:30,priceRange:{min:1.49,max:1.99},nutriScore:"D",ingredients:"Schweinefleisch, Gewürze, Pökelsalz.",allergens:[],tags:["glutenfrei","laktosefrei","zuckerfrei"],image:"🌭"},
+  {id:"putenbrust",name:"Putenbrust Aufschnitt, 100g",brand:"Hütthaler",category:["protein"],taste:["herzhaft","salzig"],markets:["billa","spar","hofer","merkur"],nutrients:{calories:105,protein:20,carbs:1,fat:2,sugar:0.5,fiber:0,salt:2},weight:30,priceRange:{min:1.29,max:1.89},nutriScore:"B",ingredients:"Putenbrust, Pökelsalz, Gewürze.",allergens:[],tags:["glutenfrei","laktosefrei"],image:"🍗"},
+  {id:"landjaeger",name:"Landjäger (2 Stk.)",brand:"Wiesbauer",category:["protein","snacks"],taste:["herzhaft","würzig","salzig"],markets:["billa","spar","interspar"],nutrients:{calories:140,protein:8,carbs:0.5,fat:12,sugar:0.2,fiber:0,salt:1.3},weight:30,priceRange:{min:1.49,max:2.19},nutriScore:"D",ingredients:"Rind- und Schweinefleisch, Gewürze.",allergens:[],tags:["glutenfrei","laktosefrei","zuckerfrei"],image:"🌭"},
+
+  // ---- Brot, Gebäck & Frühstück ----
+  {id:"vollkornsemmel",name:"Vollkornsemmel frisch (~60g)",brand:"Bäckerei",category:["gebaeck","frische"],taste:["herzhaft"],markets:["billa","spar","merkur","mpreis"],nutrients:{calories:150,protein:5.5,carbs:27,fat:1.8,sugar:1.5,fiber:4,salt:0.9},weight:60,priceRange:{min:0.45,max:0.79},nutriScore:"A",ingredients:"Vollkornweizenmehl, Wasser, Hefe, Salz.",allergens:["gluten"],tags:["vegan","vegetarisch"],image:"🥖"},
+  {id:"topfengolatsche",name:"Topfengolatsche frisch",brand:"Ströck",category:["gebaeck","frische"],taste:["süß","cremig"],markets:["billa","spar","merkur"],nutrients:{calories:290,protein:6,carbs:34,fat:14,sugar:12,fiber:1.5,salt:0.5},weight:90,priceRange:{min:1.19,max:1.79},nutriScore:"D",ingredients:"Weizenmehl, Topfen, Butter, Zucker.",allergens:["gluten","milch","ei"],tags:["vegetarisch"],image:"🥐"},
+  {id:"muffin-schoko",name:"Schoko-Muffin (einzeln)",brand:"SPAR",category:["gebaeck","suesswaren"],taste:["süß","schokoladig"],markets:["billa","spar","interspar"],nutrients:{calories:380,protein:5,carbs:48,fat:18,sugar:28,fiber:2,salt:0.6},weight:80,priceRange:{min:0.99,max:1.49},nutriScore:"E",ingredients:"Weizenmehl, Zucker, Pflanzenöl, Kakao, Ei.",allergens:["gluten","ei","milch","soja"],tags:["vegetarisch"],image:"🧁"},
+  {id:"kornspitz",name:"Kornspitz frisch (~65g)",brand:"backaldrin",category:["gebaeck","frische"],taste:["herzhaft"],markets:["billa","spar","hofer","penny","mpreis"],nutrients:{calories:165,protein:6,carbs:28,fat:2.5,sugar:1.5,fiber:4.5,salt:1.1},weight:65,priceRange:{min:0.45,max:0.79},nutriScore:"A",ingredients:"Weizen- und Roggenmehl, Saaten, Hefe.",allergens:["gluten","sesam"],tags:["vegan","vegetarisch"],image:"🥖"}
 ];
 
 /* ============================================================
@@ -766,7 +871,8 @@ const LS = {
   users:"sniq_users",
   session:"sniq_session",
   apikey:"sniq_apikey",
-  accent:"sniq_accent"
+  accent:"sniq_accent",
+  bg:"sniq_bg"
 };
 /* Accent themes (iOS system colors) */
 const ACCENTS={
@@ -784,6 +890,22 @@ function applyAccent(key){
   r.setProperty("--accent-rgb",ac.rgb);
   store.set(LS.accent,key);
   state.accent=key;
+}
+/* Background themes (dark variants – safe) */
+const BG_THEMES={
+  indigo:{bg:"#08080C",bg2:"#101016",label:"Indigo"},
+  mitternacht:{bg:"#000000",bg2:"#070709",label:"Mitternacht"},
+  schiefer:{bg:"#15151A",bg2:"#1F1F26",label:"Schiefer"},
+  marine:{bg:"#050A14",bg2:"#0B1526",label:"Marine"},
+  espresso:{bg:"#100B08",bg2:"#1A130D",label:"Espresso"}
+};
+function applyBg(key){
+  const t=BG_THEMES[key]||BG_THEMES.indigo;
+  const r=document.documentElement.style;
+  r.setProperty("--bg",t.bg);
+  r.setProperty("--bg2",t.bg2);
+  store.set(LS.bg,key);
+  state.bg=key;
 }
 /* Safe storage – falls back to in-memory if localStorage is blocked
    (e.g. sandboxed preview iframe / file:// with storage disabled) */
@@ -860,7 +982,7 @@ const TIPS=[
   "Reiswaffeln natur sind kalorienarm – aber ballaststoffarm. Kombiniere mit Hüttenkäse!",
   "Dunkle Schokolade (>70%) hat weniger Zucker als Milchschokolade."
 ];
-let state={user:null, screen:"scr-auth", authMode:"login", regAvatar:"🦊", accent:"blau"};
+let state={user:null, screen:"scr-auth", authMode:"login", regAvatar:"🦊", accent:"blau", bg:"indigo"};
 let wizard={step:0, taste:[], category:[], freetext:"", kcalMode:"preset", kcalPreset:null, kcalExact:300, proteinMode:"preset", proteinPreset:null, proteinExact:10, restrictions:[]};
 let lastResults=[];
 let resultMarket="all";
@@ -870,7 +992,7 @@ function saveUsers(u){store.set(LS.users,JSON.stringify(u));}
 function hash(p){return btoa(unescape(encodeURIComponent(p)));}
 function saveUser(){if(!state.user)return;const u=loadUsers();u[state.user.email]=state.user;saveUsers(u);}
 
-function defaultUserData(){return{cart:{},favorites:[],history:[],chat:[],addLog:[],profile:{goalKcal:2000,goalProtein:60,allergies:[],favTaste:"",prefMarkets:[],maxPrice:0,reduceMotion:false,region:"at",defaultRestrictions:[]}};}
+function defaultUserData(){return{cart:{},favorites:[],history:[],chat:[],addLog:[],diary:[],profile:{goalKcal:2000,goalProtein:60,allergies:[],favTaste:"",prefMarkets:[],maxPrice:0,reduceMotion:false,region:"at",defaultRestrictions:[],showMatch:true,defaultSort:"match"}};}
 /* Deep-merge defaults into an existing user (adds fields introduced in newer versions) */
 function migrateUser(u){
   const d=defaultUserData();
@@ -999,6 +1121,64 @@ function renderHome(){
   document.getElementById("home-cart-n").textContent=cartN;
   document.getElementById("home-fav-n").textContent=state.user.data.favorites.length;
   document.getElementById("daily-tip").textContent=TIPS[d.getDate()%TIPS.length];
+  renderToday();
+}
+
+/* ===== Tagebuch / Tagesziel-Tracking ===== */
+function todayKey(ts){return new Date(ts).toDateString();}
+function todayDiary(){const k=new Date().toDateString();return (state.user.data.diary||[]).filter(e=>todayKey(e.ts)===k);}
+function dailyTotals(){
+  let kcal=0,prot=0;
+  todayDiary().forEach(e=>{const p=DB.find(x=>x.id===e.id);if(p){kcal+=p.nutrients.calories;prot+=p.nutrients.protein;}});
+  return {kcal:Math.round(kcal),prot:Math.round(prot)};
+}
+function logEaten(id,btn){
+  state.user.data.diary=state.user.data.diary||[];
+  state.user.data.diary.push({id,ts:Date.now()});
+  saveUser();
+  if(btn){btn.classList.remove("bounce");void btn.offsetWidth;btn.classList.add("bounce");}
+  const t=dailyTotals();
+  toast(`🍽️ Gegessen · heute ${t.kcal} kcal`);
+  if(state.screen==="scr-home")renderToday();
+}
+function removeDiary(ts){
+  state.user.data.diary=(state.user.data.diary||[]).filter(e=>e.ts!==ts);
+  saveUser();renderToday();
+}
+function resetToday(){
+  const k=new Date().toDateString();
+  state.user.data.diary=(state.user.data.diary||[]).filter(e=>todayKey(e.ts)!==k);
+  saveUser();toast("Heute zurückgesetzt");renderToday();
+}
+function ringSVG(value,goal,color,label,unit){
+  const pct=Math.max(0,Math.min(1,goal>0?value/goal:0));
+  const r=34,c=2*Math.PI*r,off=c*(1-pct);
+  return `<div class="ring">
+    <svg viewBox="0 0 80 80" width="80" height="80">
+      <circle cx="40" cy="40" r="${r}" fill="none" stroke="rgba(128,128,140,0.18)" stroke-width="8"/>
+      <circle cx="40" cy="40" r="${r}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 40 40)" style="transition:stroke-dashoffset .6s var(--spring)"/>
+    </svg>
+    <div class="ring-val"><b>${value}</b><span>/${goal}${unit}</span></div>
+    <div class="ring-label">${label}</div>
+  </div>`;
+}
+function renderToday(){
+  const el=document.getElementById("home-today");if(!el)return;
+  const pr=state.user.data.profile;
+  const t=dailyTotals();
+  const entries=todayDiary();
+  const goalKcal=pr.goalKcal||2000, goalProt=pr.goalProtein||60;
+  el.innerHTML=`<div class="sec-title">Heute</div>
+  <div class="glass-card">
+    <div class="rings">
+      ${ringSVG(t.kcal,goalKcal,gaugeColor(t.kcal<=goalKcal?75:30),"Kalorien","")}
+      ${ringSVG(t.prot,goalProt,"var(--accent)","Protein","g")}
+    </div>
+    ${entries.length?`<div class="today-list">${entries.slice().reverse().map(e=>{const p=DB.find(x=>x.id===e.id);if(!p)return"";return `<div class="today-item"><span style="font-size:20px">${p.image}</span><span style="flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</span><span style="font-size:12px;color:var(--txt-dim)">${p.nutrients.calories} kcal</span><button class="today-x" onclick="removeDiary(${e.ts})">✕</button></div>`;}).join("")}</div>
+      <button class="btn ghost sm" style="margin-top:10px;width:100%" onclick="resetToday()">Heute zurücksetzen</button>`
+    :`<div style="text-align:center;color:var(--txt-dim);font-size:13px;padding:6px 0 2px;">Noch nichts getrackt. Tippe bei einem Snack auf 🍽️, um ihn als „heute gegessen" zu markieren.</div>`}
+  </div>`;
 }
 
 /* ============================================================
@@ -1022,22 +1202,25 @@ const TASTE_DEFS=[
 const TASTES=TASTE_DEFS.map(t=>[t.id,t.emo]);
 function tasteMatch(p,id){const d=TASTE_DEFS.find(t=>t.id===id);return d?d.match(p):p.taste.includes(id);}
 const CATS=[["obst","🍎","Obst & Gemüse"],["nuesse","🥜","Nüsse & Samen"],["snacks","🍿","Snacks & Chips"],["milch","🥛","Milchprodukte"],["suesswaren","🍫","Süßwaren"],["gebaeck","🥖","Brot & Gebäck"],["protein","🥩","Proteinsnacks"],["getraenke","🧃","Getränke"],["frische","🥗","Frischesnacks"]];
-const STEP_NAMES=["Geschmack","Kategorie","Kalorien","Protein","Einschränkungen"];
+const STEP_NAMES=["Geschmack","Kategorie","Kalorien","Protein","Einschränkungen","Nutri-Score","Markt"];
+const TOTAL_STEPS=STEP_NAMES.length;
+const NUTRI_GRADES=[["A","Sehr gesund"],["B","Gesund"],["C","Ausgewogen"],["D","Eher ungesund"],["E","Ungesund"]];
+const WIZ_MARKETS=[["billa","BILLA"],["spar","SPAR"],["hofer","HOFER"],["lidl","LIDL"],["penny","PENNY"],["interspar","INTERSPAR"],["merkur","MERKUR"],["mpreis","MPREIS"],["dm","dm"]];
 
 function startWizard(){
   const pref=state.user?.data?.profile;
   const favTaste=pref?.favTaste?[pref.favTaste]:[];
-  wizard={step:0,taste:[...favTaste],category:[],freetext:"",kcalMode:"preset",kcalPreset:null,kcalExact:300,proteinMode:"preset",proteinPreset:null,proteinExact:10,restrictions:[...(pref?.defaultRestrictions||[])]};
+  wizard={step:0,taste:[...favTaste],category:[],freetext:"",kcalMode:"preset",kcalPreset:null,kcalExact:300,proteinMode:"preset",proteinPreset:null,proteinExact:10,restrictions:[...(pref?.defaultRestrictions||[])],nutri:["A","B","C","D","E"],markets:[...(pref?.prefMarkets||[])]};
   go("scr-search");
   renderWizard();
 }
 function renderWizard(){
-  const pct=((wizard.step+1)/5)*100;
+  const pct=((wizard.step+1)/TOTAL_STEPS)*100;
   document.getElementById("wiz-progress").style.width=pct+"%";
-  document.getElementById("wiz-step-l").textContent=`Schritt ${wizard.step+1} von 5`;
+  document.getElementById("wiz-step-l").textContent=`Schritt ${wizard.step+1} von ${TOTAL_STEPS}`;
   document.getElementById("wiz-step-name").textContent=STEP_NAMES[wizard.step];
   document.getElementById("wiz-prev").style.visibility=wizard.step===0?"hidden":"visible";
-  document.getElementById("wiz-next").textContent=wizard.step===4?"🔍 Snacks finden":"Weiter";
+  document.getElementById("wiz-next").textContent=wizard.step===TOTAL_STEPS-1?"🔍 Snacks finden":"Weiter";
   const b=document.getElementById("wiz-body");
   let h="";
   if(wizard.step===0){
@@ -1075,6 +1258,27 @@ function renderWizard(){
     h=`<div class="step-h">Einschränkungen?</div><div class="step-sub">Optional – wähle was auf dich zutrifft</div><div class="chips">`;
     R.forEach(r=>h+=`<div class="chip ${wizard.restrictions.includes(r)?'on':''}" onclick="toggleArr(wizard.restrictions,'${r}');renderWizard()">${r}</div>`);
     h+=`</div>`;
+  }else if(wizard.step===5){
+    h=`<div class="step-h">Nutri-Score?</div><div class="step-sub">Welche Bewertungen sollen angezeigt werden? (alle = kein Filter)</div>
+    <div class="opt-stack">`;
+    NUTRI_GRADES.forEach(([g,d])=>{
+      const on=wizard.nutri.includes(g);
+      h+=`<div class="opt-btn ${on?'on':''}" onclick="toggleArr(wizard.nutri,'${g}');renderWizard()">
+        <span class="nutri nutri-${g}" style="font-size:18px;min-width:40px;height:34px;">${g}</span>
+        <div style="flex:1;"><div class="ttl">${d}</div><div class="desc">Nutri-Score ${g}</div></div>
+        <span style="font-size:20px;opacity:${on?1:0.25}">${on?'✓':'○'}</span>
+      </div>`;
+    });
+    h+=`</div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button class="btn ghost sm" style="flex:1;" onclick="wizard.nutri=['A','B','C','D','E'];renderWizard()">Alle</button>
+      <button class="btn ghost sm" style="flex:1;" onclick="wizard.nutri=['A','B'];renderWizard()">Nur A & B (gesund)</button>
+    </div>`;
+  }else if(wizard.step===6){
+    h=`<div class="step-h">In welchem Markt?</div><div class="step-sub">Wähle deine Supermärkte – z.B. nur SPAR, MPREIS … (keine Auswahl = alle Märkte)</div><div class="chips">`;
+    WIZ_MARKETS.forEach(([id,n])=>h+=`<div class="chip mkt-chip ${wizard.markets.includes(id)?'on':''}" onclick="toggleArr(wizard.markets,'${id}');renderWizard()"><span class="mk mk-${id}" style="display:inline-flex;width:18px;height:18px;font-size:9px;margin-right:6px;vertical-align:middle;">${(({billa:"B",spar:"S",hofer:"H",lidl:"L",penny:"P",interspar:"IS",merkur:"MK",mpreis:"MP",dm:"DM"})[id])}</span>${n}</div>`);
+    h+=`</div>`;
+    if(wizard.markets.length)h+=`<div class="kbd-hint" style="text-align:left;padding:12px 2px 0;">Es werden nur Produkte gezeigt, die in ${wizard.markets.length===1?'diesem Markt':'diesen Märkten'} erhältlich sind.</div>`;
   }
   b.innerHTML=h;
 }
@@ -1083,7 +1287,7 @@ function protOpt(v,e,t,d){return `<div class="opt-btn ${wizard.proteinMode==='pr
 function toggleArr(arr,v){const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);else arr.push(v);}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 function wizardNext(){
-  if(wizard.step<4){wizard.step++;renderWizard();}
+  if(wizard.step<TOTAL_STEPS-1){wizard.step++;renderWizard();}
   else runSearch();
 }
 function wizardBack(){
@@ -1163,6 +1367,14 @@ function runSearch(){
       if(direct.length)matched=direct;
     }
     if(wizard.kcalMode==="exact"){matched=matched.filter(m=>m.p.nutrients.calories<=wizard.kcalExact+30);}
+    // Nutri-Score filter (from wizard step 5) – only filter if a real subset is chosen
+    if(wizard.nutri&&wizard.nutri.length&&wizard.nutri.length<5){
+      matched=matched.filter(m=>wizard.nutri.includes(m.p.nutriScore));
+    }
+    // Market filter (from wizard step 6) – show only products in the chosen markets
+    if(wizard.markets&&wizard.markets.length){
+      matched=matched.filter(m=>wizard.markets.some(mk=>m.p.markets.includes(mk)));
+    }
     // price limit from profile
     const maxP=state.user?.data?.profile?.maxPrice||0;
     if(maxP>0)matched=matched.filter(m=>m.p.priceRange.min<=maxP);
@@ -1170,9 +1382,9 @@ function runSearch(){
     let top=matched.filter(m=>m.s>25).slice(0,30);
     if(top.length<8)top=matched.slice(0,Math.min(14,matched.length));
     lastResults=top;
-    // default the market filter to a single preferred market if the user set exactly one
-    const pm=state.user?.data?.profile?.prefMarkets||[];
-    resultMarket=(pm.length===1)?pm[0]:"all";
+    // default the result-screen market filter: a single chosen market pre-selects it
+    const chosen=(wizard.markets&&wizard.markets.length)?wizard.markets:(state.user?.data?.profile?.prefMarkets||[]);
+    resultMarket=(chosen.length===1)?chosen[0]:"all";
     renderResults();
   },1600);
 }
@@ -1193,7 +1405,14 @@ function renderResults(){
     <button class="mf ${resultMarket==='all'?'on':''}" onclick="setResultMarket('all')">🛒 Alle <span class="mf-n">${lastResults.length}</span></button>
     ${markets.map(m=>`<button class="mf ${resultMarket===m?'on':''}" onclick="setResultMarket('${m}')"><span class="mk mk-${m}" style="width:18px;height:18px;font-size:9px;">${(({billa:"B",spar:"S",rewe:"R",penny:"P",hofer:"H",lidl:"L",interspar:"IS",merkur:"MK",aldi:"A",dm:"DM",mpreis:"MP"})[m])||m[0].toUpperCase()}</span> ${MARKET_FULL[m]||cap(m)} <span class="mf-n">${counts[m]}</span></button>`).join("")}
   </div>`;
-  const list=(resultMarket==="all")?lastResults:lastResults.filter(({p})=>p.markets.includes(resultMarket));
+  let list=(resultMarket==="all")?lastResults.slice():lastResults.filter(({p})=>p.markets.includes(resultMarket));
+  // apply preferred default sort from profile
+  const sort=state.user?.data?.profile?.defaultSort||"match";
+  if(sort==="nutri")list.sort((a,b)=>nutriToNum(b.p.nutriScore)-nutriToNum(a.p.nutriScore));
+  else if(sort==="kcal")list.sort((a,b)=>a.p.nutrients.calories-b.p.nutrients.calories);
+  else if(sort==="protein")list.sort((a,b)=>b.p.nutrients.protein-a.p.nutrients.protein);
+  else if(sort==="price")list.sort((a,b)=>a.p.priceRange.min-b.p.priceRange.min);
+  // (match = keep score order)
   const label=(resultMarket==="all")?`${list.length} passende Snacks`:`${list.length} bei ${MARKET_FULL[resultMarket]||resultMarket}`;
   document.getElementById("results-count").textContent=label;
   b.innerHTML=bar+(list.length?list.map(({p,s})=>productCard(p,s)).join(""):`<div class="empty" style="padding:40px 24px"><div class="e">🏬</div>Keine dieser Snacks bei <b>${MARKET_FULL[resultMarket]}</b>.<br>Wähle „Alle" oder einen anderen Markt.</div>`);
@@ -1210,7 +1429,8 @@ function marketBadges(markets){
 function productCard(p,score){
   const fav=state.user.data.favorites.includes(p.id);
   const n=p.nutrients;
-  const scoreHtml=score!=null?`<div class="match-bar"><div class="match-fill" style="width:${score}%"></div></div><div class="match-label">${score}% Match</div>`:"";
+  const showMatch=state.user?.data?.profile?.showMatch!==false;
+  const scoreHtml=(score!=null&&showMatch)?`<div class="match-bar"><div class="match-fill" style="width:${score}%"></div></div><div class="match-label">${score}% Match</div>`:"";
   return `<div class="glass-card prod" id="card-${p.id}">
     <div class="prod-top">
       <div class="prod-emo">${p.image}</div>
@@ -1221,8 +1441,9 @@ function productCard(p,score){
       </div>
       <div class="prod-actions">
         <span class="nutri ${nutriClass(p.nutriScore)}">${p.nutriScore}</span>
-        <button class="icon-btn heart ${fav?'on':''}" onclick="toggleFav('${p.id}',this)">${fav?'❤️':'🤍'}</button>
-        <button class="icon-btn add" onclick="addToCart('${p.id}',this)">+</button>
+        <button class="icon-btn heart ${fav?'on':''}" onclick="toggleFav('${p.id}',this)" title="Favorit">${fav?'❤️':'🤍'}</button>
+        <button class="icon-btn eat" onclick="logEaten('${p.id}',this)" title="Heute gegessen">🍽️</button>
+        <button class="icon-btn add" onclick="addToCart('${p.id}',this)" title="In den Warenkorb">+</button>
       </div>
     </div>
     ${scoreHtml}
@@ -1559,7 +1780,21 @@ function renderProfile(){
     <div class="accent-row">
       ${Object.entries(ACCENTS).map(([k,v],i)=>{const locked=!isPremium()&&i>1;return `<button class="accent-dot ${state.accent===k?'on':''} ${locked?'locked':''}" style="background:linear-gradient(135deg,${v.a},${v.b})" title="${v.label}" onclick="${locked?`showPaywall('Mehr Themes mit SnackIQ Plus.')`:`applyAccent('${k}');renderProfile();updateTabbar()`}">${locked?'<span class="ad-lock">🔒</span>':''}</button>`;}).join("")}
     </div>
-    <div class="toggle-row" style="margin-top:6px;"><span>Animationen reduzieren</span><div class="switch ${pr.reduceMotion?'on':''}" onclick="toggleSetting('reduceMotion')"></div></div>
+    <label class="set-label" style="margin-top:14px;">Hintergrund</label>
+    <div class="bg-row">
+      ${Object.entries(BG_THEMES).map(([k,v])=>`<button class="bg-swatch ${state.bg===k?'on':''}" style="background:linear-gradient(135deg,${v.bg2},${v.bg})" title="${v.label}" onclick="applyBg('${k}');renderProfile()"></button>`).join("")}
+    </div>
+    <div class="toggle-row" style="margin-top:10px;"><span>Animationen reduzieren</span><div class="switch ${pr.reduceMotion?'on':''}" onclick="toggleSetting('reduceMotion')"></div></div>
+    <div class="toggle-row"><span>Match-Score anzeigen</span><div class="switch ${pr.showMatch!==false?'on':''}" onclick="toggleSetting('showMatch')"></div></div>
+  </div>
+
+  <div class="glass-card">
+    <div class="sec-title" style="margin:0 0 12px;">🔍 Such-Optionen</div>
+    <div class="field"><label>Standard-Sortierung der Ergebnisse</label>
+      <select id="pr-sort" onchange="state.user.data.profile.defaultSort=this.value;saveUser()">
+        ${[["match","Beste Übereinstimmung"],["nutri","Nutri-Score (gesund zuerst)"],["kcal","Kalorien (wenig zuerst)"],["protein","Protein (viel zuerst)"],["price","Preis (günstig zuerst)"]].map(([v,l])=>`<option value="${v}" ${(pr.defaultSort||'match')===v?'selected':''}>${l}</option>`).join("")}
+      </select>
+    </div>
   </div>
 
   <div class="glass-card">
@@ -1798,6 +2033,7 @@ window.addEventListener("resize",updateTabbar);
 
 function init(){
   applyAccent(store.get(LS.accent)||"blau");
+  applyBg(store.get(LS.bg)||"indigo");
   renderAvatarPick();
   setAuthMode("login");
   document.querySelector("#auth-switch span").onclick=()=>setAuthMode(state.authMode==="login"?"register":"login");
